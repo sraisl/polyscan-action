@@ -13,6 +13,19 @@ tags and must not be reused or moved.
 
 ## [Unreleased]
 
+## [v17.4.2] - 2026-12-05
+
+### Changed
+
+- Updated the pinned scan engine versions in `tools.lock.json`: ESLint 10.16.0, Semgrep 1.187.0 and
+  TruffleHog 3.100.1.
+
+### Security
+
+- Raised the `glob` (14.0.7) and `minimatch` (11.0.10) overrides and pinned `fast-xml-parser` (5.12.1), all
+  transitive dependencies of `@actions/artifact`, to resolve GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g,
+  GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-474x-hrwr-fgx4 and GHSA-7cfw-w2rf-f3jc.
+
 ## [v17.4.1] - 2026-11-23
 
 ### Changed
