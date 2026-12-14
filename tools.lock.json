@@ -25,7 +25,7 @@
     "eslint": {
       "provider": "npm",
       "package": "eslint",
-      "version": "10.16.0"
+      "version": "10.17.0"
     },
     "findsecbugs": {
       "provider": "maven",
@@ -94,7 +94,7 @@
     "semgrep": {
       "provider": "pypi",
       "package": "semgrep",
-      "version": "1.187.0"
+      "version": "1.189.0"
     },
     "spotbugs": {
       "provider": "github",
