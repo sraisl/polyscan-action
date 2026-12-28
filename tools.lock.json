@@ -9,10 +9,10 @@
     "betterleaks": {
       "provider": "github",
       "repository": "betterleaks/betterleaks",
-      "version": "1.10.1",
+      "version": "2.0.3",
       "tagTemplate": "v{version}",
       "assetTemplate": "betterleaks_{version}_linux_x64.tar.gz",
-      "sha256": "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"
+      "sha256": "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
     },
     "detekt": {
       "provider": "github",
@@ -25,7 +25,7 @@
     "eslint": {
       "provider": "npm",
       "package": "eslint",
-      "version": "10.16.0"
+      "version": "10.17.0"
     },
     "findsecbugs": {
       "provider": "maven",
@@ -46,26 +46,26 @@
     "gosec": {
       "provider": "github",
       "repository": "securego/gosec",
-      "version": "2.30.0",
+      "version": "2.31.0",
       "tagTemplate": "v{version}",
       "assetTemplate": "gosec_{version}_linux_amd64.tar.gz",
-      "sha256": "3fcce2c4e802ff4169217874602a7df355e9a37bcb6ffaa34b08f3d5f336cdfb"
+      "sha256": "2b7a0a078ae4a524459181d8eec8fb993a171c6038ffc9c0b3e8d2223f0e5cf0"
     },
     "hadolint": {
       "provider": "github",
       "repository": "hadolint/hadolint",
-      "version": "2.15.1",
+      "version": "2.18.0",
       "tagTemplate": "v{version}",
       "assetTemplate": "hadolint-linux-x86_64",
-      "sha256": "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
+      "sha256": "5b4c1223c8490760ac79cc6993233a265c6f939ebd76c6abe86b4780b4753c68"
     },
     "kotlin": {
       "provider": "github",
       "repository": "JetBrains/kotlin",
-      "version": "2.4.21",
+      "version": "2.5.0",
       "tagTemplate": "v{version}",
       "assetTemplate": "kotlin-compiler-{version}.zip",
-      "sha256": "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd"
+      "sha256": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27"
     },
     "opengrep": {
       "provider": "github",
@@ -78,10 +78,10 @@
     "oxlint": {
       "provider": "github",
       "repository": "oxc-project/oxc",
-      "version": "1.95.0",
+      "version": "1.99.0",
       "tagTemplate": "oxlint_v{version}",
       "assetTemplate": "oxlint-x86_64-unknown-linux-gnu.tar.gz",
-      "sha256": "180d51ffd469995f394ba379a4b6f73c55ddb98443df442e3e456951d874a5f1"
+      "sha256": "32fd71a9a1e134f194f773cb6fd7c606325aa949d99348a81c152ce0673c057b"
     },
     "reviewdog": {
       "provider": "github",
@@ -94,7 +94,7 @@
     "semgrep": {
       "provider": "pypi",
       "package": "semgrep",
-      "version": "1.187.0"
+      "version": "1.190.0"
     },
     "spotbugs": {
       "provider": "github",
@@ -107,18 +107,18 @@
     "trivy": {
       "provider": "github",
       "repository": "aquasecurity/trivy",
-      "version": "0.76.2",
+      "version": "0.77.0",
       "tagTemplate": "v{version}",
       "assetTemplate": "trivy_{version}_Linux-64bit.tar.gz",
-      "sha256": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+      "sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
     },
     "trufflehog": {
       "provider": "github",
       "repository": "trufflesecurity/trufflehog",
-      "version": "3.100.1",
+      "version": "3.101.0",
       "tagTemplate": "v{version}",
       "assetTemplate": "trufflehog_{version}_linux_amd64.tar.gz",
-      "sha256": "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69"
+      "sha256": "6e23e5a51c4be627243c31300c3b00f0aa8582d8de691c6be1d0a0b4e4108b67"
     },
     "zizmor": {
       "provider": "github",
