@@ -251,9 +251,10 @@ export async function runOxlint(target: string): Promise<EngineResult> {
         : []),
       ...(unsupported.length > 0 ? [fileList("not supported by oxlint and not scanned", unsupported, abs)] : []),
     ];
+    findings.sort(compareFindings);
     return {
       engine: "oxlint",
-      findings: findings.sort(compareFindings),
+      findings,
       status: "success",
       ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
     };

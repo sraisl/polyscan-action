@@ -19,6 +19,13 @@ test("sourceBaseUrl builds a blob URL from the workflow environment", () => {
   assert.equal(sourceBaseUrl(ENV, undefined), `https://github.com/owner/repo/blob/${SHA}`);
 });
 
+test("sourceBaseUrl removes only trailing slashes, including long runs", () => {
+  const base = `https://github.com/owner/repo/blob/${SHA}`;
+  assert.equal(sourceBaseUrl({ ...ENV, GITHUB_SERVER_URL: "https://github.com///" }, undefined), base);
+  const path = `https://github.com/${"/".repeat(50000)}x`;
+  assert.equal(sourceBaseUrl({ ...ENV, GITHUB_SERVER_URL: path }, undefined), `${path}/owner/repo/blob/${SHA}`);
+});
+
 test("sourceBaseUrl prefers the pull request head commit over GITHUB_SHA", () => {
   assert.equal(sourceBaseUrl(ENV, HEAD), `https://github.com/owner/repo/blob/${HEAD}`);
 });
