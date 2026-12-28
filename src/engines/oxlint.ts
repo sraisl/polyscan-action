@@ -11,6 +11,7 @@ import { run, resolvePinnedExecutable } from "../exec";
 import { resolveTarget } from "../target";
 import { cachedTool, downloadVerified } from "../tools";
 import { githubReleaseUrl, TOOLS } from "../tool-versions";
+import { compareStrings } from "../string-order";
 
 const OXLINT = TOOLS.oxlint;
 const IGNORED_DIRECTORIES = new Set([".git", "node_modules", "vendor", "build", "dist", "target", ".gradle"]);
@@ -55,7 +56,7 @@ export function collectJsSources(root: string): string[] {
   }
 
   walk(root);
-  return files.sort();
+  return files.sort(compareStrings);
 }
 
 export function hasJsSources(root: string): boolean {
@@ -168,7 +169,7 @@ export function parseOxlintJson(stdout: string): OxlintReport {
       ...(diagnostic.url ? { url: diagnostic.url } : {}),
     });
   }
-  return { findings, parseErrorFiles: [...parseErrorFiles].sort() };
+  return { findings, parseErrorFiles: [...parseErrorFiles].sort(compareStrings) };
 }
 
 async function ensureOxlint(): Promise<string | null> {
@@ -246,7 +247,7 @@ export async function runOxlint(target: string): Promise<EngineResult> {
     }
     const notes = [
       ...(parseErrorFiles.size > 0
-        ? [fileList("could not be parsed and were not scanned", [...parseErrorFiles].sort(), abs)]
+        ? [fileList("could not be parsed and were not scanned", [...parseErrorFiles].sort(compareStrings), abs)]
         : []),
       ...(unsupported.length > 0 ? [fileList("not supported by oxlint and not scanned", unsupported, abs)] : []),
     ];
