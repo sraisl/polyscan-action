@@ -43,7 +43,7 @@
   "devDependencies": {
     "@types/node": "26.6.11",
     "@vercel/ncc": "0.45.0",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   },
   "overrides": {
     "undici": "^6.29.1",
