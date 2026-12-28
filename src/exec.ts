@@ -144,8 +144,8 @@ export async function findPinnedOnPath(
 }
 
 // Check whether a binary is available to direct child processes.
-export async function which(tool: string): Promise<boolean> {
-  return resolveExecutable(tool) !== null;
+export function which(tool: string): Promise<boolean> {
+  return new Promise((resolve) => resolve(resolveExecutable(tool) !== null));
 }
 
 export interface PreparedTool {

@@ -109,8 +109,11 @@ function contextSection(context: ScanContext): string[] {
     const ref = github.ref ? ` on ${code(github.ref)}` : "";
     parts.push(`**Commit:** ${code(shortSha(github.sha))}${ref}`);
   }
-  parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`);
-  parts.push(`**PolyScan:** ${code(`v${VERSION}`)}`);
+  parts.push(
+    `**Engines:** ${context.engines.length}`,
+    `**Duration:** ${formatDuration(context.durationMs)}`,
+    `**PolyScan:** ${code("v" + VERSION)}`,
+  );
   return [parts.join(" · "), ""];
 }
 

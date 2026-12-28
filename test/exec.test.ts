@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { ensurePythonTool, findPinnedOnPath, resolveExecutable, resolvePinnedExecutable, run } from "../src/exec";
+import { ensurePythonTool, findPinnedOnPath, resolveExecutable, resolvePinnedExecutable, run, which } from "../src/exec";
 
 function recordingCore() {
   const info: string[] = [];
@@ -16,6 +16,24 @@ function recordingCore() {
     messages: { info, warning },
   };
 }
+
+test("which preserves its Promise API and checks executables on PATH", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "polyscan-which-"));
+  const originalPath = process.env.PATH;
+  try {
+    const executable = path.join(directory, "tool");
+    fs.writeFileSync(executable, "#!/bin/sh\n");
+    fs.chmodSync(executable, 0o755);
+    process.env.PATH = directory;
+    const result = which("tool");
+    assert.ok(result instanceof Promise);
+    assert.equal(await result, true);
+    assert.equal(await which("missing"), false);
+  } finally {
+    process.env.PATH = originalPath;
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test("resolveExecutable returns an absolute executable from the supplied PATH", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "polyscan-path-"));

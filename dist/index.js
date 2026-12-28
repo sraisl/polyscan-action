@@ -88927,9 +88927,10 @@ async function runOxlint(target) {
                 : []),
             ...(unsupported.length > 0 ? [fileList("not supported by oxlint and not scanned", unsupported, abs)] : []),
         ];
+        findings.sort(compareFindings);
         return {
             engine: "oxlint",
-            findings: findings.sort(compareFindings),
+            findings,
             status: "success",
             ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
         };
@@ -90189,8 +90190,8 @@ async function findPinnedOnPath(tool, version, versionArgs, core) {
     return pinned;
 }
 // Check whether a binary is available to direct child processes.
-async function which(tool) {
-    return resolveExecutable(tool) !== null;
+function which(tool) {
+    return new Promise((resolve) => resolve(resolveExecutable(tool) !== null));
 }
 // Python virtual environments contain absolute shebangs and cannot be moved
 // into the tool cache. Keep the isolated environment alive for exactly one scan.
@@ -90365,7 +90366,10 @@ function sourceBaseUrl(env = process.env, headSha = pullRequestHeadSha(env)) {
         return undefined;
     if (!sha || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i.test(sha))
         return undefined;
-    return `${server.replace(/\/+$/, "")}/${repository}/blob/${sha}`;
+    let end = server.length;
+    while (end > 0 && server[end - 1] === "/")
+        end--;
+    return `${server.slice(0, end)}/${repository}/blob/${sha}`;
 }
 function pullRequestHeadSha(env = process.env) {
     if (!env.GITHUB_EVENT_PATH)
@@ -91567,8 +91571,7 @@ function contextSection(context) {
         const ref = github.ref ? ` on ${code(github.ref)}` : "";
         parts.push(`**Commit:** ${code(shortSha(github.sha))}${ref}`);
     }
-    parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`);
-    parts.push(`**PolyScan:** ${code(`v${version_1.VERSION}`)}`);
+    parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`, `**PolyScan:** ${code("v" + version_1.VERSION)}`);
     return [parts.join(" · "), ""];
 }
 function findingLocation(finding) {

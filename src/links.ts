@@ -56,7 +56,9 @@ export function sourceBaseUrl(
   if (!server || !isHttpUrl(server)) return undefined;
   if (!repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) return undefined;
   if (!sha || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i.test(sha)) return undefined;
-  return `${server.replace(/\/+$/, "")}/${repository}/blob/${sha}`;
+  let end = server.length;
+  while (end > 0 && server[end - 1] === "/") end--;
+  return `${server.slice(0, end)}/${repository}/blob/${sha}`;
 }
 
 export function pullRequestHeadSha(env: NodeJS.ProcessEnv = process.env): string | undefined {
