@@ -89,6 +89,45 @@ test("parseBetterleaksJson: multiple findings all parsed", () => {
   assert.equal(parseBetterleaksJson(report, ABS).length, 3);
 });
 
+test("parseBetterleaksJson: Betterleaks v2 report envelope is parsed", () => {
+  const report = {
+    schema_version: "1",
+    findings: [
+      {
+        rule_id: "github-pat",
+        description: "GitHub PAT found",
+        location: { path: `${ABS}/config.env`, start_line: 3 },
+        analysis: { status: "valid" },
+      },
+    ],
+    scan: { state: "complete" },
+  };
+  assert.deepEqual(parseBetterleaksJson(report, ABS), [
+    {
+      engine: "betterleaks",
+      ruleId: "github-pat",
+      severity: "critical",
+      message: "GitHub PAT found",
+      file: "config.env",
+      line: 3,
+    },
+  ]);
+});
+
+test("parseBetterleaksJson: Betterleaks v2 missing optional fields use safe defaults", () => {
+  const report = { findings: [{ rule_id: "generic-api-key" }] };
+  assert.deepEqual(parseBetterleaksJson(report, ABS), [
+    {
+      engine: "betterleaks",
+      ruleId: "generic-api-key",
+      severity: "high",
+      message: "generic-api-key",
+      file: "unknown",
+      line: 0,
+    },
+  ]);
+});
+
 test("parseBetterleaksJson: empty array returns empty array", () => {
   assert.deepEqual(parseBetterleaksJson([], ABS), []);
 });

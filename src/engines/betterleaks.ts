@@ -1,5 +1,5 @@
 // betterleaks engine adapter — secret / credential detection in the current
-// working tree (`betterleaks dir`, current filesystem state only; unlike
+// working tree (`betterleaks fs`, current filesystem state only; unlike
 // gitleaks' default `detect`, this does not walk git history — that's a
 // separate `betterleaks git` command PolyScan does not currently run).
 // Downloads the betterleaks binary on demand and parses its JSON report.
@@ -48,22 +48,32 @@ interface BetterleaksFinding {
   File?: string;
   StartLine?: number;
   ValidationStatus?: string;
+  rule_id?: string;
+  description?: string;
+  location?: { path?: string; start_line?: number };
+  analysis?: { status?: string };
 }
 
 export function parseBetterleaksJson(report: unknown, abs: string): Finding[] {
   const findings: Finding[] = [];
   const prefix = abs.endsWith("/") ? abs : abs + "/";
-  for (const raw of Array.isArray(report) ? report : []) {
+  const rawFindings = Array.isArray(report)
+    ? report
+    : typeof report === "object" && report !== null && Array.isArray((report as { findings?: unknown }).findings)
+      ? (report as { findings: unknown[] }).findings
+      : [];
+  for (const raw of rawFindings) {
     const f = raw as BetterleaksFinding;
-    const ruleId = f.RuleID ?? "betterleaks";
-    const file = f.File ?? "unknown";
+    const ruleId = f.rule_id ?? f.RuleID ?? "betterleaks";
+    const file = f.location?.path ?? f.File ?? "unknown";
+    const validationStatus = f.analysis?.status ?? f.ValidationStatus ?? "";
     findings.push({
       engine: "betterleaks",
       ruleId,
-      severity: mapSeverity(f.ValidationStatus ?? ""),
-      message: f.Description ?? ruleId,
+      severity: mapSeverity(validationStatus),
+      message: f.description ?? f.Description ?? ruleId,
       file: file.startsWith(prefix) ? file.slice(prefix.length) : file,
-      line: f.StartLine ?? 0,
+      line: f.location?.start_line ?? f.StartLine ?? 0,
     });
   }
   return findings;
@@ -82,12 +92,10 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
     const res = await run(
       bin,
       [
-        "dir",
+        "fs",
         abs,
-        "--report-path",
+        "--output",
         reportOut,
-        "--report-format",
-        "json",
         "--no-banner",
         "--redact",
       ],
