@@ -54,6 +54,11 @@ interface BetterleaksFinding {
   analysis?: { status?: string };
 }
 
+interface BetterleaksReport {
+  findings?: unknown[];
+  scan?: { state?: string };
+}
+
 export function parseBetterleaksJson(report: unknown, abs: string): Finding[] {
   const findings: Finding[] = [];
   const prefix = abs.endsWith("/") ? abs : abs + "/";
@@ -79,6 +84,11 @@ export function parseBetterleaksJson(report: unknown, abs: string): Finding[] {
   return findings;
 }
 
+export function getBetterleaksScanState(report: unknown): string | undefined {
+  if (typeof report !== "object" || report === null || Array.isArray(report)) return undefined;
+  return (report as BetterleaksReport).scan?.state;
+}
+
 export async function runBetterleaks(target: string): Promise<EngineResult> {
   const abs = resolveTarget(target);
   const workdir = fs.mkdtempSync(path.join(os.tmpdir(), "polyscan-betterleaks-"));
@@ -89,16 +99,21 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
     }
 
     const reportOut = path.join(workdir, "betterleaks.json");
+    const args = [
+      "fs",
+      abs,
+      "--output",
+      reportOut,
+      "--no-banner",
+      "--redact",
+    ];
+    const ignoreFile = path.join(abs, ".betterleaksignore");
+    if (fs.existsSync(ignoreFile) && fs.statSync(ignoreFile).isFile()) {
+      args.push("--ignore-file", ignoreFile);
+    }
     const res = await run(
       bin,
-      [
-        "fs",
-        abs,
-        "--output",
-        reportOut,
-        "--no-banner",
-        "--redact",
-      ],
+      args,
       { cwd: abs },
     );
 
@@ -113,7 +128,16 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
 
     try {
       const report = JSON.parse(fs.readFileSync(reportOut, "utf-8"));
-      return { engine: "betterleaks", findings: parseBetterleaksJson(report, abs), status: "success" };
+      const findings = parseBetterleaksJson(report, abs);
+      if (getBetterleaksScanState(report) === "incomplete") {
+        return {
+          engine: "betterleaks",
+          findings,
+          status: "failed",
+          note: "betterleaks scan incomplete",
+        };
+      }
+      return { engine: "betterleaks", findings, status: "success" };
     } catch (err) {
       return {
         engine: "betterleaks",

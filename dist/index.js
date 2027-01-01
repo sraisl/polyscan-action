@@ -87569,6 +87569,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.parseBetterleaksJson = parseBetterleaksJson;
+exports.getBetterleaksScanState = getBetterleaksScanState;
 exports.runBetterleaks = runBetterleaks;
 // betterleaks engine adapter — secret / credential detection in the current
 // working tree (`betterleaks fs`, current filesystem state only; unlike
@@ -87634,6 +87635,11 @@ function parseBetterleaksJson(report, abs) {
     }
     return findings;
 }
+function getBetterleaksScanState(report) {
+    if (typeof report !== "object" || report === null || Array.isArray(report))
+        return undefined;
+    return report.scan?.state;
+}
 async function runBetterleaks(target) {
     const abs = (0, target_1.resolveTarget)(target);
     const workdir = fs.mkdtempSync(path.join(os.tmpdir(), "polyscan-betterleaks-"));
@@ -87643,14 +87649,19 @@ async function runBetterleaks(target) {
             return { engine: "betterleaks", findings: [], status: "failed", note: "betterleaks unavailable" };
         }
         const reportOut = path.join(workdir, "betterleaks.json");
-        const res = await (0, exec_1.run)(bin, [
+        const args = [
             "fs",
             abs,
             "--output",
             reportOut,
             "--no-banner",
             "--redact",
-        ], { cwd: abs });
+        ];
+        const ignoreFile = path.join(abs, ".betterleaksignore");
+        if (fs.existsSync(ignoreFile) && fs.statSync(ignoreFile).isFile()) {
+            args.push("--ignore-file", ignoreFile);
+        }
+        const res = await (0, exec_1.run)(bin, args, { cwd: abs });
         if (!fs.existsSync(reportOut)) {
             return {
                 engine: "betterleaks",
@@ -87661,7 +87672,16 @@ async function runBetterleaks(target) {
         }
         try {
             const report = JSON.parse(fs.readFileSync(reportOut, "utf-8"));
-            return { engine: "betterleaks", findings: parseBetterleaksJson(report, abs), status: "success" };
+            const findings = parseBetterleaksJson(report, abs);
+            if (getBetterleaksScanState(report) === "incomplete") {
+                return {
+                    engine: "betterleaks",
+                    findings,
+                    status: "failed",
+                    note: "betterleaks scan incomplete",
+                };
+            }
+            return { engine: "betterleaks", findings, status: "success" };
         }
         catch (err) {
             return {

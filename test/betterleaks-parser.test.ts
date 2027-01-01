@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseBetterleaksJson } from "../src/engines/betterleaks";
+import { getBetterleaksScanState, parseBetterleaksJson } from "../src/engines/betterleaks";
 
 const ABS = "/repo";
 
@@ -126,6 +126,17 @@ test("parseBetterleaksJson: Betterleaks v2 missing optional fields use safe defa
       line: 0,
     },
   ]);
+});
+
+test("getBetterleaksScanState: reads the v2 scan state", () => {
+  assert.equal(getBetterleaksScanState({ scan: { state: "complete" } }), "complete");
+  assert.equal(getBetterleaksScanState({ scan: { state: "incomplete" } }), "incomplete");
+});
+
+test("getBetterleaksScanState: legacy and malformed reports have no state", () => {
+  assert.equal(getBetterleaksScanState([]), undefined);
+  assert.equal(getBetterleaksScanState({ findings: [] }), undefined);
+  assert.equal(getBetterleaksScanState(null), undefined);
 });
 
 test("parseBetterleaksJson: empty array returns empty array", () => {
