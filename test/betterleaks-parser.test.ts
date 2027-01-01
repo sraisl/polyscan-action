@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import { parseBetterleaksJson } from "../src/engines/betterleaks";
+import * as execution from "../src/exec";
+import { getBetterleaksScanState, parseBetterleaksJson, runBetterleaks } from "../src/engines/betterleaks";
 
 const ABS = "/repo";
 
@@ -87,6 +91,102 @@ test("parseBetterleaksJson: multiple findings all parsed", () => {
     findingWith({ ruleId: "rule-c", description: "c", file: `${ABS}/c.env`, line: 3 }),
   ];
   assert.equal(parseBetterleaksJson(report, ABS).length, 3);
+});
+
+test("parseBetterleaksJson: Betterleaks v2 report envelope is parsed", () => {
+  const report = {
+    schema_version: "1",
+    findings: [
+      {
+        rule_id: "github-pat",
+        description: "GitHub PAT found",
+        location: { path: `${ABS}/config.env`, start_line: 3 },
+        analysis: { status: "valid" },
+      },
+    ],
+    scan: { state: "complete" },
+  };
+  assert.deepEqual(parseBetterleaksJson(report, ABS), [
+    {
+      engine: "betterleaks",
+      ruleId: "github-pat",
+      severity: "critical",
+      message: "GitHub PAT found",
+      file: "config.env",
+      line: 3,
+    },
+  ]);
+});
+
+test("parseBetterleaksJson: Betterleaks v2 missing optional fields use safe defaults", () => {
+  const report = { findings: [{ rule_id: "generic-api-key" }] };
+  assert.deepEqual(parseBetterleaksJson(report, ABS), [
+    {
+      engine: "betterleaks",
+      ruleId: "generic-api-key",
+      severity: "high",
+      message: "generic-api-key",
+      file: "unknown",
+      line: 0,
+    },
+  ]);
+});
+
+test("getBetterleaksScanState: reads the v2 scan state", () => {
+  assert.equal(getBetterleaksScanState({ scan: { state: "complete" } }), "complete");
+  assert.equal(getBetterleaksScanState({ scan: { state: "incomplete" } }), "incomplete");
+});
+
+test("getBetterleaksScanState: legacy and malformed reports have no state", () => {
+  assert.equal(getBetterleaksScanState([]), undefined);
+  assert.equal(getBetterleaksScanState({ findings: [] }), undefined);
+  assert.equal(getBetterleaksScanState(null), undefined);
+});
+
+test("runBetterleaks: incomplete reports fail while preserving partial findings", async (t) => {
+  const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "polyscan-betterleaks-test-")));
+  const previousWorkspace = process.env.GITHUB_WORKSPACE;
+  process.env.GITHUB_WORKSPACE = workspace;
+  t.after(() => {
+    if (previousWorkspace === undefined) delete process.env.GITHUB_WORKSPACE;
+    else process.env.GITHUB_WORKSPACE = previousWorkspace;
+    fs.rmSync(workspace, { recursive: true, force: true });
+  });
+
+  const executable = "/test/betterleaks";
+  t.mock.method(execution, "findPinnedOnPath", async () => executable);
+  t.mock.method(execution, "run", async (_command: string, args: string[]) => {
+    const reportPath = args[args.indexOf("--output") + 1];
+    fs.writeFileSync(
+      reportPath,
+      JSON.stringify({
+        schema_version: "1",
+        findings: [
+          {
+            rule_id: "generic-api-key",
+            description: "API key",
+            location: { path: path.join(workspace, "config.env"), start_line: 4 },
+          },
+        ],
+        scan: { state: "incomplete" },
+      }),
+    );
+    return { exitCode: 0, stdout: "", stderr: "" };
+  });
+
+  const result = await runBetterleaks(".");
+  assert.equal(result.status, "failed");
+  assert.equal(result.note, "betterleaks scan incomplete");
+  assert.deepEqual(result.findings, [
+    {
+      engine: "betterleaks",
+      ruleId: "generic-api-key",
+      severity: "high",
+      message: "API key",
+      file: "config.env",
+      line: 4,
+    },
+  ]);
 });
 
 test("parseBetterleaksJson: empty array returns empty array", () => {

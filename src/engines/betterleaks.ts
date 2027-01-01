@@ -1,5 +1,5 @@
 // betterleaks engine adapter — secret / credential detection in the current
-// working tree (`betterleaks dir`, current filesystem state only; unlike
+// working tree (`betterleaks fs`, current filesystem state only; unlike
 // gitleaks' default `detect`, this does not walk git history — that's a
 // separate `betterleaks git` command PolyScan does not currently run).
 // Downloads the betterleaks binary on demand and parses its JSON report.
@@ -48,25 +48,45 @@ interface BetterleaksFinding {
   File?: string;
   StartLine?: number;
   ValidationStatus?: string;
+  rule_id?: string;
+  description?: string;
+  location?: { path?: string; start_line?: number };
+  analysis?: { status?: string };
+}
+
+interface BetterleaksReport {
+  findings?: unknown[];
+  scan?: { state?: string };
 }
 
 export function parseBetterleaksJson(report: unknown, abs: string): Finding[] {
   const findings: Finding[] = [];
   const prefix = abs.endsWith("/") ? abs : abs + "/";
-  for (const raw of Array.isArray(report) ? report : []) {
+  const rawFindings = Array.isArray(report)
+    ? report
+    : typeof report === "object" && report !== null && Array.isArray((report as { findings?: unknown }).findings)
+      ? (report as { findings: unknown[] }).findings
+      : [];
+  for (const raw of rawFindings) {
     const f = raw as BetterleaksFinding;
-    const ruleId = f.RuleID ?? "betterleaks";
-    const file = f.File ?? "unknown";
+    const ruleId = f.rule_id ?? f.RuleID ?? "betterleaks";
+    const file = f.location?.path ?? f.File ?? "unknown";
+    const validationStatus = f.analysis?.status ?? f.ValidationStatus ?? "";
     findings.push({
       engine: "betterleaks",
       ruleId,
-      severity: mapSeverity(f.ValidationStatus ?? ""),
-      message: f.Description ?? ruleId,
+      severity: mapSeverity(validationStatus),
+      message: f.description ?? f.Description ?? ruleId,
       file: file.startsWith(prefix) ? file.slice(prefix.length) : file,
-      line: f.StartLine ?? 0,
+      line: f.location?.start_line ?? f.StartLine ?? 0,
     });
   }
   return findings;
+}
+
+export function getBetterleaksScanState(report: unknown): string | undefined {
+  if (typeof report !== "object" || report === null || Array.isArray(report)) return undefined;
+  return (report as BetterleaksReport).scan?.state;
 }
 
 export async function runBetterleaks(target: string): Promise<EngineResult> {
@@ -79,18 +99,21 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
     }
 
     const reportOut = path.join(workdir, "betterleaks.json");
+    const args = [
+      "fs",
+      abs,
+      "--output",
+      reportOut,
+      "--no-banner",
+      "--redact",
+    ];
+    const ignoreFile = path.join(abs, ".betterleaksignore");
+    if (fs.existsSync(ignoreFile) && fs.statSync(ignoreFile).isFile()) {
+      args.push("--ignore-file", ignoreFile);
+    }
     const res = await run(
       bin,
-      [
-        "dir",
-        abs,
-        "--report-path",
-        reportOut,
-        "--report-format",
-        "json",
-        "--no-banner",
-        "--redact",
-      ],
+      args,
       { cwd: abs },
     );
 
@@ -105,7 +128,16 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
 
     try {
       const report = JSON.parse(fs.readFileSync(reportOut, "utf-8"));
-      return { engine: "betterleaks", findings: parseBetterleaksJson(report, abs), status: "success" };
+      const findings = parseBetterleaksJson(report, abs);
+      if (getBetterleaksScanState(report) === "incomplete") {
+        return {
+          engine: "betterleaks",
+          findings,
+          status: "failed",
+          note: "betterleaks scan incomplete",
+        };
+      }
+      return { engine: "betterleaks", findings, status: "success" };
     } catch (err) {
       return {
         engine: "betterleaks",
