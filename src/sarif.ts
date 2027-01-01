@@ -2,6 +2,7 @@
 import { EngineResult, Finding, Severity } from "./schema";
 import { findingUrl } from "./links";
 import { reportedPinnedVersion } from "./tool-versions";
+import { compareStrings } from "./string-order";
 import { VERSION } from "./version";
 
 function sarifLevel(sev: Severity): string {
@@ -63,7 +64,7 @@ function sarifRule(rule: RuleSummary) {
   const severity = single(rule.severities);
   const securitySeverity = severity ? SECURITY_SEVERITY[severity] : undefined;
   const helpUri = single(rule.helpUris);
-  const cweTags = [...rule.cwes].sort().map((cwe) => `external/cwe/${cwe.toLowerCase()}`);
+  const cweTags = [...rule.cwes].sort(compareStrings).map((cwe) => `external/cwe/${cwe.toLowerCase()}`);
   return {
     id: rule.id,
     name: rule.name,

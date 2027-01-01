@@ -5,6 +5,7 @@ import { EngineName } from "./engines";
 import { findingUrl, sourceUrl } from "./links";
 import { ScanContext } from "./report";
 import { reportedPinnedVersion } from "./tool-versions";
+import { compareStrings } from "./string-order";
 import { VERSION } from "./version";
 
 const SEV_EMOJI: Record<Severity, string> = {
@@ -108,8 +109,11 @@ function contextSection(context: ScanContext): string[] {
     const ref = github.ref ? ` on ${code(github.ref)}` : "";
     parts.push(`**Commit:** ${code(shortSha(github.sha))}${ref}`);
   }
-  parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`);
-  parts.push(`**PolyScan:** ${code(`v${VERSION}`)}`);
+  parts.push(
+    `**Engines:** ${context.engines.length}`,
+    `**Duration:** ${formatDuration(context.durationMs)}`,
+    `**PolyScan:** ${code("v" + VERSION)}`,
+  );
   return [parts.join(" · "), ""];
 }
 
@@ -219,7 +223,7 @@ function hotspotsSection(findings: Finding[]): string[] {
   const ranked = [...byFile.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   for (const [file, fileFindings] of ranked.slice(0, TOP_N)) {
     const worst = fileFindings.reduce((acc, f) => (SEV_RANK[f.severity] < SEV_RANK[acc] ? f.severity : acc), "info" as Severity);
-    const engines = [...new Set(fileFindings.map((f) => f.engine))].sort().join(", ");
+    const engines = [...new Set(fileFindings.map((f) => f.engine))].sort(compareStrings).join(", ");
     lines.push(`| ${code(file)} | ${fileFindings.length} | ${SEV_EMOJI[worst]} ${worst} | ${tableCell(engines)} |`);
   }
   return [...lines, ""];

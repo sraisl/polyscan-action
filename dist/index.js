@@ -52027,7 +52027,6 @@ src[t.COMPARATORTRIM] = '(\\s*)' + src[t.GTLT] +
 // this one has to use the /g flag
 re[t.COMPARATORTRIM] = new RegExp(src[t.COMPARATORTRIM], 'g')
 safeRe[t.COMPARATORTRIM] = new RegExp(makeSafeRe(src[t.COMPARATORTRIM]), 'g')
-var comparatorTrimReplace = '$1$2$3'
 
 // Something like `1.2.3 - 1.2.4`
 // Note that these all use the loose form, because they'll be
@@ -52762,6 +52761,212 @@ Range.prototype.toString = function () {
   return this.range
 }
 
+function isWhitespace (char) {
+  var code = char && char.charCodeAt(0)
+  return (code >= 0x0009 && code <= 0x000d) ||
+    code === 0x0020 || code === 0x00a0 || code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 || code === 0x2029 || code === 0x202f ||
+    code === 0x205f || code === 0x3000 || code === 0xfeff
+}
+
+function isVersionPrefix (char) {
+  return char === 'v' || char === '=' || isWhitespace(char)
+}
+
+function isDigit (char) {
+  return char !== undefined && char >= '0' && char <= '9'
+}
+
+function isLetter (char) {
+  return char !== undefined &&
+    ((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z'))
+}
+
+function isIdentifierCharacter (char) {
+  return isDigit(char) || isLetter(char) || char === '-'
+}
+
+function isVersionStart (char) {
+  return isDigit(char) || char === 'x' || char === 'X' || char === '*'
+}
+
+function findDigitsEndIndex (range, start, limit, digitRuns) {
+  if (!isDigit(range[start])) {
+    return start
+  }
+  if (start >= digitRuns.start && start < digitRuns.end) {
+    return Math.min(start + limit, digitRuns.end)
+  }
+  if (start >= digitRuns.previousStart && start < digitRuns.previousEnd) {
+    return Math.min(start + limit, digitRuns.previousEnd)
+  }
+  var end = start + 1
+  while (isDigit(range[end])) {
+    end++
+  }
+  // A failed full version can rewind from its second digit run to its first.
+  digitRuns.previousStart = digitRuns.start
+  digitRuns.previousEnd = digitRuns.end
+  digitRuns.start = start
+  digitRuns.end = end
+  return Math.min(start + limit, end)
+}
+
+function findVersionNumberEndIndex (range, start, loose, digitRuns) {
+  if (!loose && range[start] === '0') {
+    return start + 1
+  }
+  return findDigitsEndIndex(range, start, loose ? MAX_LENGTH : MAX_LENGTH + 1, digitRuns)
+}
+
+function findPrereleaseIdentifierEndIndex (range, start, loose, digitRuns) {
+  // Unlike v7, the legacy regex tries numeric identifiers before nonnumeric ones.
+  if (isDigit(range[start])) {
+    return findVersionNumberEndIndex(range, start, loose, digitRuns)
+  }
+  if (!isLetter(range[start]) && range[start] !== '-') {
+    return start
+  }
+  var end = start + 1
+  var limit = end + MAX_SAFE_BUILD_LENGTH
+  while (end < limit && isIdentifierCharacter(range[end])) {
+    end++
+  }
+  return end
+}
+
+function findPrereleaseEndIndex (range, start, loose, digitRuns) {
+  var hyphen = range[start] === '-'
+  if (!loose && !hyphen) {
+    return start
+  }
+  var identifierStart = start + (hyphen ? 1 : 0)
+  var end = findPrereleaseIdentifierEndIndex(range, identifierStart, loose, digitRuns)
+  if (end === identifierStart) {
+    if (!loose || !hyphen) {
+      return start
+    }
+    end = findPrereleaseIdentifierEndIndex(range, start, loose, digitRuns)
+  }
+  while (range[end] === '.') {
+    var next = findPrereleaseIdentifierEndIndex(range, end + 1, loose, digitRuns)
+    if (next === end + 1) {
+      break
+    }
+    end = next
+  }
+  return end
+}
+
+function findBuildEndIndex (range, start) {
+  if (range[start] !== '+') {
+    return start
+  }
+  var end = start + 1
+  do {
+    var identifierStart = end
+    while (end - identifierStart < MAX_SAFE_BUILD_LENGTH &&
+        isIdentifierCharacter(range[end])) {
+      end++
+    }
+    if (end === identifierStart) {
+      return identifierStart === start + 1 ? start : end - 1
+    }
+    if (range[end] !== '.') {
+      return end
+    }
+    end++
+  } while (true)
+}
+
+function findLooseFullVersionEndIndex (range, start, digitRuns) {
+  var end = start
+  for (var component = 0; component < 3; component++) {
+    var next = findVersionNumberEndIndex(range, end, true, digitRuns)
+    if (next === end) {
+      return start
+    }
+    end = next
+    if (component < 2) {
+      if (range[end] !== '.') {
+        return start
+      }
+      end++
+    }
+  }
+  return findBuildEndIndex(range, findPrereleaseEndIndex(range, end, true, digitRuns))
+}
+
+function findPartialVersionComponentEndIndex (range, start, digitRuns) {
+  if (isDigit(range[start])) {
+    return findVersionNumberEndIndex(range, start, false, digitRuns)
+  }
+  return isVersionStart(range[start]) ? start + 1 : start
+}
+
+function findVersionEndIndex (range, start, digitRuns) {
+  var end = findLooseFullVersionEndIndex(range, start, digitRuns)
+  if (end !== start) {
+    return end
+  }
+  end = findPartialVersionComponentEndIndex(range, start, digitRuns)
+  for (var component = 0; component < 2; component++) {
+    if (range[end] !== '.') {
+      return end
+    }
+    var next = findPartialVersionComponentEndIndex(range, end + 1, digitRuns)
+    if (next === end + 1) {
+      return end
+    }
+    end = next
+  }
+  return findBuildEndIndex(range, findPrereleaseEndIndex(range, end, false, digitRuns))
+}
+
+function findRemovableWhitespaceIndex (range, position) {
+  if (isWhitespace(range[position])) {
+    position++
+  }
+  if (range[position] === '<' || range[position] === '>') {
+    position++
+  }
+  if (range[position] === '=') {
+    position++
+  }
+  return isWhitespace(range[position]) ? position : -1
+}
+
+function trimComparatorWhitespace (range) {
+  var result = ''
+  var copyFrom = 0
+  var cursor = 0
+  var digitRuns = { start: -1, end: -1, previousStart: -1, previousEnd: -1 }
+  while (cursor < range.length) {
+    var matchStart = cursor
+    if (range[cursor] === '<' || range[cursor] === '>') {
+      cursor++
+    } else if (!isVersionPrefix(range[cursor]) && !isVersionStart(range[cursor])) {
+      cursor++
+      continue
+    }
+    while (cursor < range.length && isVersionPrefix(range[cursor])) {
+      cursor++
+    }
+    if (!isVersionStart(range[cursor])) {
+      continue
+    }
+    var whitespacePosition = findRemovableWhitespaceIndex(range, matchStart)
+    if (whitespacePosition !== -1) {
+      result += range.slice(copyFrom, whitespacePosition)
+      copyFrom = whitespacePosition + 1
+    }
+    // Preserve match boundaries inside prerelease and build identifiers.
+    cursor = findVersionEndIndex(range, cursor, digitRuns)
+  }
+  return result + range.slice(copyFrom)
+}
+
 Range.prototype.parseRange = function (range) {
   var loose = this.options.loose
   // `1.2.3 - 1.2.4` => `>=1.2.3 <=1.2.4`
@@ -52769,8 +52974,8 @@ Range.prototype.parseRange = function (range) {
   range = range.replace(hr, hyphenReplace)
   debug('hyphen replace', range)
   // `> 1.2.3 < 1.2.5` => `>1.2.3 <1.2.5`
-  range = range.replace(safeRe[t.COMPARATORTRIM], comparatorTrimReplace)
-  debug('comparator trim', range, safeRe[t.COMPARATORTRIM])
+  range = trimComparatorWhitespace(range)
+  debug('comparator trim', range)
 
   // `~ 1.2.3` => `~1.2.3`
   range = range.replace(safeRe[t.TILDETRIM], tildeTrimReplace)
@@ -88506,6 +88711,7 @@ const exec_1 = __nccwpck_require__(73190);
 const target_1 = __nccwpck_require__(76746);
 const tools_1 = __nccwpck_require__(51732);
 const tool_versions_1 = __nccwpck_require__(88947);
+const string_order_1 = __nccwpck_require__(77779);
 const OXLINT = tool_versions_1.TOOLS.oxlint;
 const IGNORED_DIRECTORIES = new Set([".git", "node_modules", "vendor", "build", "dist", "target", ".gradle"]);
 const SOURCE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
@@ -88548,7 +88754,7 @@ function collectJsSources(root) {
         }
     }
     walk(root);
-    return files.sort();
+    return files.sort(string_order_1.compareStrings);
 }
 function hasJsSources(root) {
     return collectJsSources(root).length > 0;
@@ -88642,7 +88848,7 @@ function parseOxlintJson(stdout) {
             ...(diagnostic.url ? { url: diagnostic.url } : {}),
         });
     }
-    return { findings, parseErrorFiles: [...parseErrorFiles].sort() };
+    return { findings, parseErrorFiles: [...parseErrorFiles].sort(string_order_1.compareStrings) };
 }
 async function ensureOxlint() {
     const pinned = await (0, exec_1.resolvePinnedExecutable)("oxlint", OXLINT.version);
@@ -88717,13 +88923,14 @@ async function runOxlint(target) {
         }
         const notes = [
             ...(parseErrorFiles.size > 0
-                ? [fileList("could not be parsed and were not scanned", [...parseErrorFiles].sort(), abs)]
+                ? [fileList("could not be parsed and were not scanned", [...parseErrorFiles].sort(string_order_1.compareStrings), abs)]
                 : []),
             ...(unsupported.length > 0 ? [fileList("not supported by oxlint and not scanned", unsupported, abs)] : []),
         ];
+        findings.sort(compareFindings);
         return {
             engine: "oxlint",
-            findings: findings.sort(compareFindings),
+            findings,
             status: "success",
             ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
         };
@@ -89983,8 +90190,8 @@ async function findPinnedOnPath(tool, version, versionArgs, core) {
     return pinned;
 }
 // Check whether a binary is available to direct child processes.
-async function which(tool) {
-    return resolveExecutable(tool) !== null;
+function which(tool) {
+    return new Promise((resolve) => resolve(resolveExecutable(tool) !== null));
 }
 // Python virtual environments contain absolute shebangs and cannot be moved
 // into the tool cache. Keep the isolated environment alive for exactly one scan.
@@ -90159,7 +90366,10 @@ function sourceBaseUrl(env = process.env, headSha = pullRequestHeadSha(env)) {
         return undefined;
     if (!sha || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i.test(sha))
         return undefined;
-    return `${server.replace(/\/+$/, "")}/${repository}/blob/${sha}`;
+    let end = server.length;
+    while (end > 0 && server[end - 1] === "/")
+        end--;
+    return `${server.slice(0, end)}/${repository}/blob/${sha}`;
 }
 function pullRequestHeadSha(env = process.env) {
     if (!env.GITHUB_EVENT_PATH)
@@ -90769,6 +90979,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.toSarif = toSarif;
 const links_1 = __nccwpck_require__(73346);
 const tool_versions_1 = __nccwpck_require__(88947);
+const string_order_1 = __nccwpck_require__(77779);
 const version_1 = __nccwpck_require__(311);
 function sarifLevel(sev) {
     switch (sev) {
@@ -90817,7 +91028,7 @@ function sarifRule(rule) {
     const severity = single(rule.severities);
     const securitySeverity = severity ? SECURITY_SEVERITY[severity] : undefined;
     const helpUri = single(rule.helpUris);
-    const cweTags = [...rule.cwes].sort().map((cwe) => `external/cwe/${cwe.toLowerCase()}`);
+    const cweTags = [...rule.cwes].sort(string_order_1.compareStrings).map((cwe) => `external/cwe/${cwe.toLowerCase()}`);
     return {
         id: rule.id,
         name: rule.name,
@@ -91240,6 +91451,21 @@ function countBySeverity(findings) {
 
 /***/ }),
 
+/***/ 77779:
+/***/ ((__unused_webpack_module, exports) => {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.compareStrings = compareStrings;
+// Match Array#sort's default UTF-16 code-unit order without locale-dependent collation.
+function compareStrings(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+
+/***/ }),
+
 /***/ 28855:
 /***/ ((__unused_webpack_module, exports, __nccwpck_require__) => {
 
@@ -91252,6 +91478,7 @@ exports.renderSummary = renderSummary;
 const schema_1 = __nccwpck_require__(75060);
 const links_1 = __nccwpck_require__(73346);
 const tool_versions_1 = __nccwpck_require__(88947);
+const string_order_1 = __nccwpck_require__(77779);
 const version_1 = __nccwpck_require__(311);
 const SEV_EMOJI = {
     critical: "🟣",
@@ -91344,8 +91571,7 @@ function contextSection(context) {
         const ref = github.ref ? ` on ${code(github.ref)}` : "";
         parts.push(`**Commit:** ${code(shortSha(github.sha))}${ref}`);
     }
-    parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`);
-    parts.push(`**PolyScan:** ${code(`v${version_1.VERSION}`)}`);
+    parts.push(`**Engines:** ${context.engines.length}`, `**Duration:** ${formatDuration(context.durationMs)}`, `**PolyScan:** ${code("v" + version_1.VERSION)}`);
     return [parts.join(" · "), ""];
 }
 function findingLocation(finding) {
@@ -91439,7 +91665,7 @@ function hotspotsSection(findings) {
     const ranked = [...byFile.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
     for (const [file, fileFindings] of ranked.slice(0, TOP_N)) {
         const worst = fileFindings.reduce((acc, f) => (SEV_RANK[f.severity] < SEV_RANK[acc] ? f.severity : acc), "info");
-        const engines = [...new Set(fileFindings.map((f) => f.engine))].sort().join(", ");
+        const engines = [...new Set(fileFindings.map((f) => f.engine))].sort(string_order_1.compareStrings).join(", ");
         lines.push(`| ${code(file)} | ${fileFindings.length} | ${SEV_EMOJI[worst]} ${worst} | ${tableCell(engines)} |`);
     }
     return [...lines, ""];
