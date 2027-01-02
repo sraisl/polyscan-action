@@ -384,6 +384,24 @@ test("renderSummary compact mode expands the engine table when a completed engin
   assert.doesNotMatch(compact({ engine: "gosec", findings: [], status: "skipped", note: "no .go files found" }), /<details open>/);
 });
 
+test("renderSummary compact mode never cuts off secrets and explains live credentials", () => {
+  const others: Finding[] = Array.from({ length: 205 }, (_, i) => ({ ...RICH[0], line: i + 1 }));
+  const secrets: Finding[] = Array.from({ length: 3 }, (_, i) => ({
+    engine: "trufflehog", ruleId: "AWS", severity: "high", message: "key", file: "s.env", line: i + 1,
+  }));
+  const summary = richSummary([...others, ...secrets], undefined, { verbose: false });
+  assert.equal(summary.match(/`s\.env:\d+`/g)?.length, 3);
+  assert.ok(summary.indexOf("`s.env:1`") < summary.indexOf("`a.py:1`"));
+  assert.match(summary, /… and 8 more high findings/);
+  assert.match(summary, /\*\*verified live\*\*/);
+
+  const many: Finding[] = Array.from({ length: 205 }, (_, i) => ({ ...secrets[0], line: i + 1 }));
+  const allSecrets = richSummary(many, undefined, { verbose: false });
+  assert.equal(allSecrets.match(/`s\.env:\d+`/g)?.length, 205);
+  assert.doesNotMatch(allSecrets, /more high findings/);
+  assert.doesNotMatch(richSummary(RICH, undefined, { verbose: false }), /verified live/);
+});
+
 test("renderSummary compact mode names the image of container image findings", () => {
   const finding: Finding = {
     engine: "trivy", ruleId: "CVE-1", severity: "high", message: "vuln", file: "usr/lib/x", line: 0, source: "image:myapp:latest",

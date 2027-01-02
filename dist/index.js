@@ -91700,8 +91700,11 @@ function findingLocation(finding) {
     return finding.line > 0 ? `${cleanFile}:${finding.line}` : cleanFile;
 }
 const SECRET_ENGINES = new Set(["gitleaks", "betterleaks", "trufflehog"]);
+function isSecret(finding) {
+    return SECRET_ENGINES.has(finding.engine);
+}
 function secretsSection(findings) {
-    const secrets = findings.filter((finding) => SECRET_ENGINES.has(finding.engine));
+    const secrets = findings.filter(isSecret);
     if (secrets.length === 0)
         return [];
     const lines = [
@@ -91820,23 +91823,32 @@ function locationCell(finding, sourceBaseUrl) {
 }
 // Keeps the summary well under GitHub's 1 MiB job summary limit on noisy repositories.
 const MAX_ROWS_PER_SEVERITY = 200;
-function findingsSection(findings, sourceBaseUrl, expandSevere) {
+// Compact mode has no separate secrets table, so here secrets come first in their
+// severity, are exempt from the row cap, and what "critical" means for them is explained.
+function findingsSection(findings, sourceBaseUrl, verbose) {
     if (findings.length === 0)
         return [];
     const lines = ["### Findings", ""];
+    if (!verbose && findings.some(isSecret)) {
+        lines.push("_🔑 Secrets: `critical` findings of trufflehog and betterleaks are **verified live** credentials; " +
+            "`high` ones matched a pattern but were not confirmed live._", "");
+    }
     for (const severity of schema_1.SEVERITY_ORDER) {
         const group = findings.filter((finding) => finding.severity === severity);
         if (group.length === 0)
             continue;
-        const open = expandSevere && (severity === "critical" || severity === "high") ? " open" : "";
+        const open = verbose && (severity === "critical" || severity === "high") ? " open" : "";
         lines.push(`<details${open}>`, `<summary>${SEV_EMOJI[severity]} <b>${severity}</b> (${group.length})</summary>`, "", "| Rule | Details | Location | Engine |", "|---|---|---|---|");
-        for (const finding of group.slice(0, MAX_ROWS_PER_SEVERITY)) {
+        const secrets = verbose ? [] : group.filter(isSecret);
+        const others = verbose ? group : group.filter((finding) => !isSecret(finding));
+        const rows = [...secrets, ...others.slice(0, Math.max(0, MAX_ROWS_PER_SEVERITY - secrets.length))];
+        for (const finding of rows) {
             const cwe = finding.cwe ? ` (${finding.cwe})` : "";
             lines.push(`| ${ruleCell(finding)}${cwe} | ${textCell(finding.message)} | ` +
                 `${locationCell(finding, sourceBaseUrl)} | ${tableCell(finding.engine)} |`);
         }
-        if (group.length > MAX_ROWS_PER_SEVERITY) {
-            lines.push("", `_… and ${group.length - MAX_ROWS_PER_SEVERITY} more ${severity} findings (see the SARIF/JSON report)._`);
+        if (group.length > rows.length) {
+            lines.push("", `_… and ${group.length - rows.length} more ${severity} findings (see the SARIF/JSON report)._`);
         }
         lines.push("", "</details>", "");
     }
