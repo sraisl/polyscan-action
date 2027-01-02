@@ -100,13 +100,14 @@ function engineSection(results: EngineResult[]): string[] {
   return ["### Engines", "", ...engineTable(results)];
 }
 
-// The engine table, collapsed unless an engine failed.
+// The engine table, collapsed unless an engine failed or completed with a note
+// (e.g. files it could not scan).
 function compactEngineSection(results: EngineResult[]): string[] {
   const statuses = (["success", "skipped", "failed"] as const)
     .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
     .filter(({ count }) => count > 0)
     .map(({ status, count }) => `${count} ${status}`);
-  const open = results.some((result) => result.status === "failed") ? " open" : "";
+  const open = results.some((result) => result.status === "failed" || (result.status === "success" && result.note)) ? " open" : "";
   return [
     `<details${open}>`,
     `<summary><b>Engines</b> (${statuses.join(", ") || "none"})</summary>`,
@@ -270,6 +271,8 @@ function topRulesSection(findings: Finding[]): string[] {
 
 function locationCell(finding: Finding, sourceBaseUrl: string | undefined): string {
   const label = code(findingLocation(finding));
+  // Image layers are not workspace files: name the image to tell them apart.
+  if (finding.source?.startsWith("image:")) return `🐳 ${code(finding.source.slice("image:".length))} · ${label}`;
   const url = sourceUrl(finding, sourceBaseUrl);
   return url ? `[${label}](<${url}>)` : label;
 }

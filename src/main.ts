@@ -235,8 +235,9 @@ async function runEngines(config: ActionConfig): Promise<EngineResult[]> {
           `(status=${result.status})`,
       );
       if (result.note) {
-        // A failure reason is never a mere detail.
-        const log = result.status === "failed" ? core.info : detail;
+        // Failure reasons and coverage gaps of completed scans always stay visible;
+        // only why an engine was not applicable is a mere detail.
+        const log = result.status === "skipped" ? detail : core.info;
         log(`[${engine}] note: ${result.note}`);
       }
       return result;

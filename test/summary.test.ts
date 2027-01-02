@@ -376,6 +376,23 @@ test("renderSummary compact mode keeps every finding but drops the extra section
   assert.match(summary, /### Quality Gate\n> ❌ \*\*Failed\*\*/);
 });
 
+test("renderSummary compact mode expands the engine table when a completed engine left a note", () => {
+  const gate = evaluateGate([], { maxCritical: 0, maxHigh: 0, maxMedium: 50 });
+  const compact = (engine: EngineResult): string =>
+    renderSummary([], countBySeverity([]), gate, true, [engine], undefined, undefined, { verbose: false });
+  assert.match(compact({ engine: "oxlint", findings: [], status: "success", note: "1 file not parsed" }), /<details open>/);
+  assert.doesNotMatch(compact({ engine: "gosec", findings: [], status: "skipped", note: "no .go files found" }), /<details open>/);
+});
+
+test("renderSummary compact mode names the image of container image findings", () => {
+  const finding: Finding = {
+    engine: "trivy", ruleId: "CVE-1", severity: "high", message: "vuln", file: "usr/lib/x", line: 0, source: "image:myapp:latest",
+  };
+  const summary = richSummary([finding], undefined, { verbose: false });
+  assert.doesNotMatch(summary, /Container Image Scan/);
+  assert.match(summary, /\| 🐳 `myapp:latest` · `usr\/lib\/x` \| trivy \|/);
+});
+
 test("renderSummary compact mode expands the engine table when an engine failed", () => {
   const engines: EngineResult[] = [
     { engine: "semgrep", findings: [], status: "success" },

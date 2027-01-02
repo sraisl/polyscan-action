@@ -107,10 +107,10 @@ version is also the one that ran.
   tables; all findings in collapsible sections per severity (critical and high expanded, up to 200 rows each), each
   location linked to its source line (on pull requests, in the PR head commit); and the Quality Gate as a table of
   found vs. allowed counts per gated severity.
-  With `verbose: false` the summary is compact: severity counts, the engine table (collapsed unless an engine failed),
-  all findings in collapsed sections, and the Quality Gate result. Hotspots, top rules and the separate secrets and
+  With `verbose: false` the summary is compact: severity counts, the engine table (collapsed unless an engine failed or
+  reported a note such as unscanned files), all findings in collapsed sections, and the Quality Gate result. Hotspots, top rules and the separate secrets and
   image tables are left out; those findings are still in the findings sections. The log then drops progress messages
-  (they move to the debug log) but keeps results, warnings and failure reasons. SARIF and JSON are unaffected.
+  (they move to the debug log) but keeps results, warnings, failure reasons and notes of completed engines. SARIF and JSON are unaffected.
 - **SARIF** (`polyscan.sarif`): one rule per `engine/ruleId` with `security` and `external/cwe/cwe-N` tags. When all
   findings of a rule share one severity, the rule also carries `security-severity` and a default level, so Code
   Scanning shows critical/high/medium/low; when they share one documentation link, it carries that as `helpUri`.

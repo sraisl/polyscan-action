@@ -90693,8 +90693,9 @@ async function runEngines(config) {
         core.info(`[${engine}] completed in ${elapsedSeconds}s: ${result.findings.length} findings ` +
             `(status=${result.status})`);
         if (result.note) {
-            // A failure reason is never a mere detail.
-            const log = result.status === "failed" ? core.info : log_1.detail;
+            // Failure reasons and coverage gaps of completed scans always stay visible;
+            // only why an engine was not applicable is a mere detail.
+            const log = result.status === "skipped" ? log_1.detail : core.info;
             log(`[${engine}] note: ${result.note}`);
         }
         return result;
@@ -91664,13 +91665,14 @@ function engineTable(results) {
 function engineSection(results) {
     return ["### Engines", "", ...engineTable(results)];
 }
-// The engine table, collapsed unless an engine failed.
+// The engine table, collapsed unless an engine failed or completed with a note
+// (e.g. files it could not scan).
 function compactEngineSection(results) {
     const statuses = ["success", "skipped", "failed"]
         .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
         .filter(({ count }) => count > 0)
         .map(({ status, count }) => `${count} ${status}`);
-    const open = results.some((result) => result.status === "failed") ? " open" : "";
+    const open = results.some((result) => result.status === "failed" || (result.status === "success" && result.note)) ? " open" : "";
     return [
         `<details${open}>`,
         `<summary><b>Engines</b> (${statuses.join(", ") || "none"})</summary>`,
@@ -91810,6 +91812,9 @@ function topRulesSection(findings) {
 }
 function locationCell(finding, sourceBaseUrl) {
     const label = code(findingLocation(finding));
+    // Image layers are not workspace files: name the image to tell them apart.
+    if (finding.source?.startsWith("image:"))
+        return `🐳 ${code(finding.source.slice("image:".length))} · ${label}`;
     const url = (0, links_1.sourceUrl)(finding, sourceBaseUrl);
     return url ? `[${label}](<${url}>)` : label;
 }
