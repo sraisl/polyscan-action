@@ -22,6 +22,7 @@ import { evaluateGate } from "./gate";
 import { toSarif } from "./sarif";
 import { toSbom } from "./sbom";
 import { renderSummary } from "./summary";
+import { detail, isVerbose } from "./log";
 import { sourceBaseUrl } from "./links";
 import { runReviewdog } from "./reviewdog";
 import { ScanContext, githubContext, toJsonReport } from "./report";
@@ -73,6 +74,8 @@ interface ActionConfig {
   githubToken: string;
   maxConcurrency: number;
   outputDir: string;
+  charts: boolean;
+  verbose: boolean;
   trivyImage?: string;
   opengrepConfig: string;
   semgrepExcludeRules: string[];
@@ -123,6 +126,8 @@ function readConfig(): ActionConfig {
       SUPPORTED_ENGINES.length,
     ),
     outputDir: resolveOutputDir(core.getInput("output-dir") || "."),
+    charts: boolInput("charts", false),
+    verbose: isVerbose(),
     trivyImage: core.getInput("trivy-image") || undefined,
     opengrepConfig: core.getInput("opengrep-config") || "auto",
     semgrepExcludeRules: parseExcludedRules(core.getInput("semgrep-exclude-rules")),
@@ -203,7 +208,7 @@ function normalizeEngineFindings(result: EngineResult, target: string): void {
 }
 
 async function runEngines(config: ActionConfig): Promise<EngineResult[]> {
-  core.info(
+  detail(
     `Engine concurrency: ${config.maxConcurrency} (spotbugs runs as a serial barrier)`,
   );
   return mapConcurrentWithBarriers(
@@ -211,7 +216,7 @@ async function runEngines(config: ActionConfig): Promise<EngineResult[]> {
     config.maxConcurrency,
     (engine) => engine === "spotbugs",
     async (engine) => {
-      core.info(`[${engine}] started`);
+      detail(`[${engine}] started`);
       const startedAt = Date.now();
       const result = await runEngine(
         engine,
@@ -229,7 +234,11 @@ async function runEngines(config: ActionConfig): Promise<EngineResult[]> {
         `[${engine}] completed in ${elapsedSeconds}s: ${result.findings.length} findings ` +
           `(status=${result.status})`,
       );
-      if (result.note) core.info(`[${engine}] note: ${result.note}`);
+      if (result.note) {
+        // A failure reason is never a mere detail.
+        const log = result.status === "failed" ? core.info : detail;
+        log(`[${engine}] note: ${result.note}`);
+      }
       return result;
     },
   );
@@ -292,7 +301,7 @@ function writeReports(
   if (config.wantSarif) {
     sarifPath = path.join(config.outputDir, "polyscan.sarif");
     writeReportFile(sarifPath, toSarif(findings, engineResults));
-    core.info(`Wrote SARIF: ${sarifPath}`);
+    detail(`Wrote SARIF: ${sarifPath}`);
     artifactFiles.push(sarifPath);
     core.setOutput("sarif-file", sarifPath);
   }
@@ -300,7 +309,7 @@ function writeReports(
   if (config.wantSbom) {
     const sbomPath = path.join(config.outputDir, "polyscan.sbom.json");
     writeReportFile(sbomPath, toSbom(config.target));
-    core.info(`Wrote SBOM: ${sbomPath}`);
+    detail(`Wrote SBOM: ${sbomPath}`);
     artifactFiles.push(sbomPath);
     core.setOutput("sbom-file", sbomPath);
   }
@@ -308,7 +317,7 @@ function writeReports(
   if (config.wantJsonReport) {
     const jsonPath = path.join(config.outputDir, "polyscan-report.json");
     writeReportFile(jsonPath, jsonReport);
-    core.info(`Wrote JSON report: ${jsonPath}`);
+    detail(`Wrote JSON report: ${jsonPath}`);
     artifactFiles.push(jsonPath);
     core.setOutput("json-file", jsonPath);
   }
@@ -339,7 +348,7 @@ async function uploadReports(files: string[], outputDir: string, artifactName: s
           `used in this workflow run); uploaded as "${name}".`,
       );
     }
-    core.info(`Uploaded ${files.length} report file(s) as artifact "${name}".`);
+    detail(`Uploaded ${files.length} report file(s) as artifact "${name}".`);
   } catch (err) {
     core.warning(`artifact upload failed: ${String(err).slice(0, 200)}`);
   }
@@ -425,6 +434,7 @@ async function main(): Promise<void> {
     engineResults,
     context,
     sourceBaseUrl(),
+    { charts: config.charts, verbose: config.verbose },
   );
   const jsonReport = config.wantJsonReport
     ? toJsonReport({ findings, counts, gate, gateEnforced: config.gateEnforced, engineResults, context })

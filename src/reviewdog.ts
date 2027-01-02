@@ -2,6 +2,7 @@
 // GitHub check with annotations. Downloads a pinned reviewdog binary and feeds it
 // the PolyScan SARIF on stdin. Never fails the action: problems become warnings.
 import * as core from "@actions/core";
+import { detail } from "./log";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as tc from "@actions/tool-cache";
@@ -52,7 +53,7 @@ export function reviewdogFindings(findings: Finding[]): Finding[] {
 }
 
 async function ensureReviewdog(): Promise<string> {
-  core.info(`Downloading reviewdog v${REVIEWDOG.version}…`);
+  detail(`Downloading reviewdog v${REVIEWDOG.version}…`);
   return cachedTool("reviewdog", REVIEWDOG.version, "reviewdog", async (directory) => {
     const archive = await downloadVerified(githubReleaseUrl(REVIEWDOG), REVIEWDOG.sha256);
     await tc.extractTar(archive, directory);

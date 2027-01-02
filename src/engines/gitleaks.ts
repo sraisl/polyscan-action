@@ -1,6 +1,7 @@
 // gitleaks engine adapter — secret / credential detection in git history + working tree.
 // Downloads the gitleaks binary on demand and parses its SARIF report.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -101,7 +102,7 @@ export async function runGitleaks(target: string): Promise<EngineResult> {
 async function ensureGitleaks(): Promise<string | null> {
   const pinned = await findPinnedOnPath("gitleaks", GITLEAKS_VERSION, ["version"], core);
   if (pinned) return pinned;
-  core.info(`gitleaks v${GITLEAKS_VERSION} not found on PATH — downloading…`);
+  detail(`gitleaks v${GITLEAKS_VERSION} not found on PATH — downloading…`);
   try {
     return await cachedTool("gitleaks", GITLEAKS_VERSION, "gitleaks", async (directory) => {
       const archive = await downloadVerified(

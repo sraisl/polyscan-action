@@ -1,6 +1,7 @@
 // hadolint engine adapter — Dockerfile linting (best practices + security-relevant checks).
 // Downloads the pinned standalone binary and parses hadolint's native SARIF output.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Finding, EngineResult, Severity } from "../schema";
@@ -82,7 +83,7 @@ export function parseHadolintSarif(sarif: unknown, abs: string): Finding[] {
 async function ensureHadolint(): Promise<string | null> {
   const pinned = await findPinnedOnPath("hadolint", HADOLINT.version, ["--version"], core);
   if (pinned) return pinned;
-  core.info(`hadolint v${HADOLINT.version} not found on PATH — downloading…`);
+  detail(`hadolint v${HADOLINT.version} not found on PATH — downloading…`);
   try {
     return await cachedTool("hadolint", HADOLINT.version, "hadolint", async (directory) => {
       const downloaded = await downloadVerified(githubReleaseUrl(HADOLINT), HADOLINT.sha256);

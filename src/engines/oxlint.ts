@@ -2,6 +2,7 @@
 // Downloads the pinned standalone binary, runs a minimal security rule set and parses
 // oxlint's JSON report. Unlike the ESLint adapter it parses TypeScript/JSX natively.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -175,7 +176,7 @@ export function parseOxlintJson(stdout: string): OxlintReport {
 async function ensureOxlint(): Promise<string | null> {
   const pinned = await resolvePinnedExecutable("oxlint", OXLINT.version);
   if (pinned) return pinned;
-  core.info(`oxlint v${OXLINT.version} not found on PATH — using verified cache/download…`);
+  detail(`oxlint v${OXLINT.version} not found on PATH — using verified cache/download…`);
   try {
     return await cachedTool("oxlint", OXLINT.version, "oxlint", async (directory) => {
       const archive = await downloadVerified(githubReleaseUrl(OXLINT), OXLINT.sha256);

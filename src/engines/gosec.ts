@@ -1,5 +1,6 @@
 // gosec engine adapter for Go security analysis.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -134,7 +135,7 @@ export function findGoScanRoots(root: string): string[] {
 async function ensureGosec(): Promise<string | null> {
   const pinned = await findPinnedOnPath("gosec", GOSEC.version, ["-version"], core);
   if (pinned) return pinned;
-  core.info(`gosec v${GOSEC.version} not found on PATH - downloading...`);
+  detail(`gosec v${GOSEC.version} not found on PATH - downloading...`);
   try {
     return await cachedTool("gosec", GOSEC.version, "gosec", async (directory) => {
       const archive = await downloadVerified(githubReleaseUrl(GOSEC), GOSEC.sha256);

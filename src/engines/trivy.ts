@@ -2,6 +2,7 @@
 // misconfigurations (SCA + IaC), with optional container image scan.
 // Installs the trivy binary on demand.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -34,7 +35,7 @@ function mapSeverity(s: string): Severity {
 async function ensureTrivy(): Promise<string | null> {
   const pinned = await findPinnedOnPath("trivy", TRIVY_VERSION, ["--version"], core);
   if (pinned) return pinned;
-  core.info(`trivy v${TRIVY_VERSION} not found on PATH — downloading…`);
+  detail(`trivy v${TRIVY_VERSION} not found on PATH — downloading…`);
   try {
     return await cachedTool("trivy", TRIVY_VERSION, "trivy", async (directory) => {
       const archive = await downloadVerified(
@@ -182,7 +183,7 @@ export async function runTrivy(target: string, image?: string): Promise<EngineRe
       ),
     ];
     if (image) {
-      core.info(`trivy: scanning image "${image}"…`);
+      detail(`trivy: scanning image "${image}"…`);
       const imgOut = path.join(workdir, "trivy-image.json");
       scans.push(
         await scanTrivy(bin, ["image", "--scanners", "vuln", image], imgOut, "image", image),

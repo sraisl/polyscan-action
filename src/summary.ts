@@ -77,10 +77,8 @@ function countCell(count: number): string {
   return count === 0 ? "·" : String(count);
 }
 
-function engineSection(results: EngineResult[]): string[] {
+function engineTable(results: EngineResult[]): string[] {
   const lines = [
-    "### Engines",
-    "",
     `| Engine | Status | Pinned version | Duration | ${SEVERITY_ORDER.map((sev) => SEV_EMOJI[sev]).join(" | ")} | Note |`,
     `|---|---|---|---|${SEVERITY_ORDER.map(() => "---:").join("|")}|---|`,
   ];
@@ -96,6 +94,27 @@ function engineSection(results: EngineResult[]): string[] {
     );
   }
   return [...lines, ""];
+}
+
+function engineSection(results: EngineResult[]): string[] {
+  return ["### Engines", "", ...engineTable(results)];
+}
+
+// The engine table, collapsed unless an engine failed.
+function compactEngineSection(results: EngineResult[]): string[] {
+  const statuses = (["success", "skipped", "failed"] as const)
+    .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ status, count }) => `${count} ${status}`);
+  const open = results.some((result) => result.status === "failed") ? " open" : "";
+  return [
+    `<details${open}>`,
+    `<summary><b>Engines</b> (${statuses.join(", ") || "none"})</summary>`,
+    "",
+    ...engineTable(results),
+    "</details>",
+    "",
+  ];
 }
 
 function shortSha(sha: string): string {
@@ -258,14 +277,14 @@ function locationCell(finding: Finding, sourceBaseUrl: string | undefined): stri
 // Keeps the summary well under GitHub's 1 MiB job summary limit on noisy repositories.
 const MAX_ROWS_PER_SEVERITY = 200;
 
-function findingsSection(findings: Finding[], sourceBaseUrl: string | undefined): string[] {
+function findingsSection(findings: Finding[], sourceBaseUrl: string | undefined, expandSevere: boolean): string[] {
   if (findings.length === 0) return [];
 
   const lines = ["### Findings", ""];
   for (const severity of SEVERITY_ORDER) {
     const group = findings.filter((finding) => finding.severity === severity);
     if (group.length === 0) continue;
-    const open = severity === "critical" || severity === "high" ? " open" : "";
+    const open = expandSevere && (severity === "critical" || severity === "high") ? " open" : "";
     lines.push(
       `<details${open}>`,
       `<summary>${SEV_EMOJI[severity]} <b>${severity}</b> (${group.length})</summary>`,
@@ -288,7 +307,7 @@ function findingsSection(findings: Finding[], sourceBaseUrl: string | undefined)
   return lines;
 }
 
-function gateSection(gate: GateResult, enforced: boolean): string[] {
+function gateSection(gate: GateResult, enforced: boolean, withTable: boolean): string[] {
   let result: string;
   if (!enforced) {
     result = gate.passed
@@ -299,6 +318,8 @@ function gateSection(gate: GateResult, enforced: boolean): string[] {
   } else {
     result = `> ❌ **Failed** — ${gate.reasons.join(", ")}.`;
   }
+
+  if (!withTable) return ["### Quality Gate", result, ""];
 
   const rows: [Severity, number][] = [
     ["critical", gate.thresholds.maxCritical],
@@ -315,6 +336,14 @@ function gateSection(gate: GateResult, enforced: boolean): string[] {
   return [...lines, "", "_Low and info findings are reported but not gated._", ""];
 }
 
+export interface SummaryOptions {
+  // Mermaid pie charts of the findings by severity and by engine.
+  charts?: boolean;
+  // false renders the compact summary: no hotspots, top rules or separate secrets
+  // and image tables (their findings are still listed), everything collapsed.
+  verbose?: boolean;
+}
+
 export function renderSummary(
   findings: Finding[],
   counts: SeverityCounts,
@@ -323,19 +352,24 @@ export function renderSummary(
   engineResults: EngineResult[],
   context?: ScanContext,
   sourceBaseUrl?: string,
+  { charts = false, verbose = true }: SummaryOptions = {},
 ): string {
   return [
     "## 🔍 PolyScan Report",
     "",
     ...(context ? contextSection(context) : []),
     ...severitySection(counts),
-    ...chartsSection(findings, counts),
-    ...engineSection(engineResults),
-    ...hotspotsSection(findings),
-    ...topRulesSection(findings),
-    ...secretsSection(findings),
-    ...imageSection(findings),
-    ...findingsSection(findings, sourceBaseUrl),
-    ...gateSection(gate, gateEnforced),
+    ...(charts ? chartsSection(findings, counts) : []),
+    ...(verbose
+      ? [
+          ...engineSection(engineResults),
+          ...hotspotsSection(findings),
+          ...topRulesSection(findings),
+          ...secretsSection(findings),
+          ...imageSection(findings),
+        ]
+      : compactEngineSection(engineResults)),
+    ...findingsSection(findings, sourceBaseUrl, verbose),
+    ...gateSection(gate, gateEnforced, verbose),
   ].join("\n");
 }

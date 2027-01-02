@@ -87447,6 +87447,7 @@ exports.parseBanditJson = parseBanditJson;
 exports.runBandit = runBandit;
 // Bandit engine adapter (Python security linter).
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const exec_1 = __nccwpck_require__(73190);
 const target_1 = __nccwpck_require__(76746);
 const tool_versions_1 = __nccwpck_require__(88947);
@@ -87464,7 +87465,7 @@ function mapSeverity(s) {
     }
 }
 async function ensureInstalled() {
-    return (0, exec_1.ensurePythonTool)("bandit", BANDIT_VERSION, "bandit", core);
+    return (0, exec_1.ensurePythonTool)("bandit", BANDIT_VERSION, "bandit", { info: log_1.detail, warning: core.warning });
 }
 function parseBanditJson(stdout) {
     const findings = [];
@@ -87585,6 +87586,7 @@ exports.runBetterleaks = runBetterleaks;
 // trufflehog's live verification), so JSON is used here and severity is
 // derived from that field instead.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -87700,7 +87702,7 @@ async function ensureBetterleaks() {
     const pinned = await (0, exec_1.findPinnedOnPath)("betterleaks", BETTERLEAKS.version, ["version"], core);
     if (pinned)
         return pinned;
-    core.info(`betterleaks v${BETTERLEAKS.version} not found on PATH — downloading…`);
+    (0, log_1.detail)(`betterleaks v${BETTERLEAKS.version} not found on PATH — downloading…`);
     try {
         return await (0, tools_1.cachedTool)("betterleaks", BETTERLEAKS.version, "betterleaks", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(BETTERLEAKS), BETTERLEAKS.sha256);
@@ -88083,6 +88085,7 @@ exports.runGitleaks = runGitleaks;
 // gitleaks engine adapter — secret / credential detection in git history + working tree.
 // Downloads the gitleaks binary on demand and parses its SARIF report.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -88167,7 +88170,7 @@ async function ensureGitleaks() {
     const pinned = await (0, exec_1.findPinnedOnPath)("gitleaks", GITLEAKS_VERSION, ["version"], core);
     if (pinned)
         return pinned;
-    core.info(`gitleaks v${GITLEAKS_VERSION} not found on PATH — downloading…`);
+    (0, log_1.detail)(`gitleaks v${GITLEAKS_VERSION} not found on PATH — downloading…`);
     try {
         return await (0, tools_1.cachedTool)("gitleaks", GITLEAKS_VERSION, "gitleaks", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(GITLEAKS), GITLEAKS_SHA256);
@@ -88228,6 +88231,7 @@ exports.findGoScanRoots = findGoScanRoots;
 exports.runGosec = runGosec;
 // gosec engine adapter for Go security analysis.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -88323,7 +88327,7 @@ async function ensureGosec() {
     const pinned = await (0, exec_1.findPinnedOnPath)("gosec", GOSEC.version, ["-version"], core);
     if (pinned)
         return pinned;
-    core.info(`gosec v${GOSEC.version} not found on PATH - downloading...`);
+    (0, log_1.detail)(`gosec v${GOSEC.version} not found on PATH - downloading...`);
     try {
         return await (0, tools_1.cachedTool)("gosec", GOSEC.version, "gosec", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(GOSEC), GOSEC.sha256);
@@ -88429,6 +88433,7 @@ exports.runHadolint = runHadolint;
 // hadolint engine adapter — Dockerfile linting (best practices + security-relevant checks).
 // Downloads the pinned standalone binary and parses hadolint's native SARIF output.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const path = __importStar(__nccwpck_require__(76760));
 const exec_1 = __nccwpck_require__(73190);
@@ -88495,7 +88500,7 @@ async function ensureHadolint() {
     const pinned = await (0, exec_1.findPinnedOnPath)("hadolint", HADOLINT.version, ["--version"], core);
     if (pinned)
         return pinned;
-    core.info(`hadolint v${HADOLINT.version} not found on PATH — downloading…`);
+    (0, log_1.detail)(`hadolint v${HADOLINT.version} not found on PATH — downloading…`);
     try {
         return await (0, tools_1.cachedTool)("hadolint", HADOLINT.version, "hadolint", async (directory) => {
             const downloaded = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(HADOLINT), HADOLINT.sha256);
@@ -88590,6 +88595,7 @@ exports.runOpengrep = runOpengrep;
 // OpenGrep engine adapter — downloads a pinned standalone binary and parses
 // Semgrep-compatible JSON output.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const path = __importStar(__nccwpck_require__(76760));
 const exec_1 = __nccwpck_require__(73190);
@@ -88609,7 +88615,7 @@ async function ensureOpengrep() {
             return pinned;
         core.warning(`Ignoring OpenGrep from PATH because it is not the pinned version ${OPENGREP.version}`);
     }
-    core.info(`OpenGrep ${OPENGREP.version} not found - downloading verified binary...`);
+    (0, log_1.detail)(`OpenGrep ${OPENGREP.version} not found - downloading verified binary...`);
     try {
         return await (0, tools_1.cachedTool)("opengrep", OPENGREP.version, "opengrep", async (directory) => {
             const downloaded = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(OPENGREP), OPENGREP.sha256);
@@ -88727,6 +88733,7 @@ exports.runOxlint = runOxlint;
 // Downloads the pinned standalone binary, runs a minimal security rule set and parses
 // oxlint's JSON report. Unlike the ESLint adapter it parses TypeScript/JSX natively.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -88878,7 +88885,7 @@ async function ensureOxlint() {
     const pinned = await (0, exec_1.resolvePinnedExecutable)("oxlint", OXLINT.version);
     if (pinned)
         return pinned;
-    core.info(`oxlint v${OXLINT.version} not found on PATH — using verified cache/download…`);
+    (0, log_1.detail)(`oxlint v${OXLINT.version} not found on PATH — using verified cache/download…`);
     try {
         return await (0, tools_1.cachedTool)("oxlint", OXLINT.version, "oxlint", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(OXLINT), OXLINT.sha256);
@@ -89054,13 +89061,14 @@ exports.semgrepArgs = semgrepArgs;
 exports.runSemgrep = runSemgrep;
 // Semgrep engine adapter — installs via pip if missing, runs with auto config.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const exec_1 = __nccwpck_require__(73190);
 const target_1 = __nccwpck_require__(76746);
 const tool_versions_1 = __nccwpck_require__(88947);
 const semgrep_json_1 = __nccwpck_require__(7903);
 const SEMGREP_VERSION = tool_versions_1.TOOLS.semgrep.version;
 async function ensureInstalled() {
-    return (0, exec_1.ensurePythonTool)("semgrep", SEMGREP_VERSION, "semgrep", core);
+    return (0, exec_1.ensurePythonTool)("semgrep", SEMGREP_VERSION, "semgrep", { info: log_1.detail, warning: core.warning });
 }
 function parseSemgrepJson(stdout) {
     return (0, semgrep_json_1.parseSemgrepCompatibleJson)(stdout, "semgrep", "semgrep-rule", "Semgrep finding");
@@ -89171,6 +89179,7 @@ exports.parseSpotbugsXml = parseSpotbugsXml;
 // SpotBugs + FindSecBugs engine adapter for Java/Kotlin.
 // Compiles .java sources, downloads SpotBugs+FindSecBugs on demand, parses XML.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -89368,7 +89377,7 @@ async function tryMavenBuild(abs, noteParts) {
     const command = await mavenCommand(abs);
     if (!command)
         return [];
-    core.info("Detected pom.xml — running 'mvn compile' for a full classpath…");
+    (0, log_1.detail)("Detected pom.xml — running 'mvn compile' for a full classpath…");
     const result = await (0, exec_1.run)(command.command, [...command.args, "-q", "-B", "-DskipTests", "compile"], { cwd: abs });
     if (result.exitCode !== 0)
         noteParts.push(`mvn compile had errors in ${path.relative((0, target_1.workspaceRoot)(), abs) || "."}`);
@@ -89390,7 +89399,7 @@ async function tryGradleBuild(abs, noteParts) {
     const command = await gradleCommand(abs);
     if (!command)
         return [];
-    core.info("Detected Gradle build — running 'classes' task for a full classpath…");
+    (0, log_1.detail)("Detected Gradle build — running 'classes' task for a full classpath…");
     const result = await (0, exec_1.run)(command.command, [...command.args, "classes", "--console=plain", "-q"], { cwd: abs });
     if (result.exitCode !== 0)
         noteParts.push(`gradle build had errors in ${path.relative((0, target_1.workspaceRoot)(), abs) || "."}`);
@@ -89452,7 +89461,7 @@ async function compileWithoutBuild(javaFiles, kotlinFiles, workdir, notes) {
         notes.push("javac not available");
         return [];
     }
-    core.info("No build output found — falling back to direct javac/kotlinc compilation…");
+    (0, log_1.detail)("No build output found — falling back to direct javac/kotlinc compilation…");
     const classesDir = path.join(workdir, "classes");
     fs.mkdirSync(classesDir, { recursive: true });
     await compileJava(javaFiles, classesDir, notes);
@@ -89607,6 +89616,7 @@ exports.runTrivy = runTrivy;
 // misconfigurations (SCA + IaC), with optional container image scan.
 // Installs the trivy binary on demand.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const os = __importStar(__nccwpck_require__(48161));
 const path = __importStar(__nccwpck_require__(76760));
@@ -89636,7 +89646,7 @@ async function ensureTrivy() {
     const pinned = await (0, exec_1.findPinnedOnPath)("trivy", TRIVY_VERSION, ["--version"], core);
     if (pinned)
         return pinned;
-    core.info(`trivy v${TRIVY_VERSION} not found on PATH — downloading…`);
+    (0, log_1.detail)(`trivy v${TRIVY_VERSION} not found on PATH — downloading…`);
     try {
         return await (0, tools_1.cachedTool)("trivy", TRIVY_VERSION, "trivy", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(TRIVY), TRIVY_SHA256);
@@ -89734,7 +89744,7 @@ async function runTrivy(target, image) {
             await scanTrivy(bin, ["fs", "--scanners", "vuln,misconfig", "--offline-scan", (0, target_1.resolveTarget)(target)], fsOut, "fs"),
         ];
         if (image) {
-            core.info(`trivy: scanning image "${image}"…`);
+            (0, log_1.detail)(`trivy: scanning image "${image}"…`);
             const imgOut = path.join(workdir, "trivy-image.json");
             scans.push(await scanTrivy(bin, ["image", "--scanners", "vuln", image], imgOut, "image", image));
         }
@@ -89802,6 +89812,7 @@ exports.runTrufflehog = runTrufflehog;
 // point of running it but is a materially different, non-deterministic
 // network posture than PolyScan's other (offline/deterministic) engines.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const path = __importStar(__nccwpck_require__(76760));
 const tc = __importStar(__nccwpck_require__(33472));
@@ -89846,7 +89857,7 @@ async function ensureTrufflehog() {
     const pinned = await (0, exec_1.findPinnedOnPath)("trufflehog", TRUFFLEHOG.version, ["--version"], core);
     if (pinned)
         return pinned;
-    core.info(`trufflehog v${TRUFFLEHOG.version} not found on PATH - downloading...`);
+    (0, log_1.detail)(`trufflehog v${TRUFFLEHOG.version} not found on PATH - downloading...`);
     try {
         return await (0, tools_1.cachedTool)("trufflehog", TRUFFLEHOG.version, "trufflehog", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(TRUFFLEHOG), TRUFFLEHOG.sha256);
@@ -89942,6 +89953,7 @@ exports.runZizmor = runZizmor;
 // triggers, template-injection, unpinned actions, excessive permissions,
 // credential persistence, ...).
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const path = __importStar(__nccwpck_require__(76760));
 const tc = __importStar(__nccwpck_require__(33472));
@@ -90001,7 +90013,7 @@ async function ensureZizmor() {
     const pinned = await (0, exec_1.findPinnedOnPath)("zizmor", ZIZMOR.version, ["--version"], core);
     if (pinned)
         return pinned;
-    core.info(`zizmor v${ZIZMOR.version} not found on PATH - downloading...`);
+    (0, log_1.detail)(`zizmor v${ZIZMOR.version} not found on PATH - downloading...`);
     try {
         return await (0, tools_1.cachedTool)("zizmor", ZIZMOR.version, "zizmor", async (directory) => {
             const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(ZIZMOR), ZIZMOR.sha256);
@@ -90423,6 +90435,65 @@ function sourceUrl(finding, baseUrl) {
 
 /***/ }),
 
+/***/ 25625:
+/***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
+
+"use strict";
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.isVerbose = isVerbose;
+exports.detail = detail;
+// Progress logging that the `verbose` input can turn down.
+const core = __importStar(__nccwpck_require__(37484));
+function isVerbose() {
+    // Only an explicit "false" turns details off, so a typo never hides output.
+    return core.getInput("verbose").trim().toLowerCase() !== "false";
+}
+// Nice-to-know progress. With `verbose: false` it goes to the debug log, which
+// GitHub shows when a run is re-run with debug logging enabled.
+function detail(message) {
+    if (isVerbose())
+        core.info(message);
+    else
+        core.debug(message);
+}
+
+
+/***/ }),
+
 /***/ 41730:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
@@ -90485,6 +90556,7 @@ const gate_1 = __nccwpck_require__(81956);
 const sarif_1 = __nccwpck_require__(20866);
 const sbom_1 = __nccwpck_require__(20594);
 const summary_1 = __nccwpck_require__(28855);
+const log_1 = __nccwpck_require__(25625);
 const links_1 = __nccwpck_require__(73346);
 const reviewdog_1 = __nccwpck_require__(90665);
 const report_1 = __nccwpck_require__(70665);
@@ -90539,6 +90611,8 @@ function readConfig() {
         githubToken: core.getInput("github-token"),
         maxConcurrency: (0, scheduler_1.parseMaxConcurrency)(core.getInput("max-concurrency"), DEFAULT_MAX_CONCURRENCY, engines_1.SUPPORTED_ENGINES.length),
         outputDir: (0, target_1.resolveOutputDir)(core.getInput("output-dir") || "."),
+        charts: boolInput("charts", false),
+        verbose: (0, log_1.isVerbose)(),
         trivyImage: core.getInput("trivy-image") || undefined,
         opengrepConfig: core.getInput("opengrep-config") || "auto",
         semgrepExcludeRules: (0, rule_exclusions_1.parseExcludedRules)(core.getInput("semgrep-exclude-rules")),
@@ -90608,9 +90682,9 @@ function normalizeEngineFindings(result, target) {
     }
 }
 async function runEngines(config) {
-    core.info(`Engine concurrency: ${config.maxConcurrency} (spotbugs runs as a serial barrier)`);
+    (0, log_1.detail)(`Engine concurrency: ${config.maxConcurrency} (spotbugs runs as a serial barrier)`);
     return (0, scheduler_1.mapConcurrentWithBarriers)(config.engines, config.maxConcurrency, (engine) => engine === "spotbugs", async (engine) => {
-        core.info(`[${engine}] started`);
+        (0, log_1.detail)(`[${engine}] started`);
         const startedAt = Date.now();
         const result = await runEngine(engine, config.target, config.spotbugsReuseBuild, config.trivyImage, config.opengrepConfig, config.semgrepExcludeRules, config.opengrepExcludeRules);
         normalizeEngineFindings(result, config.target);
@@ -90618,8 +90692,11 @@ async function runEngines(config) {
         const elapsedSeconds = (result.durationMs / 1000).toFixed(1);
         core.info(`[${engine}] completed in ${elapsedSeconds}s: ${result.findings.length} findings ` +
             `(status=${result.status})`);
-        if (result.note)
-            core.info(`[${engine}] note: ${result.note}`);
+        if (result.note) {
+            // A failure reason is never a mere detail.
+            const log = result.status === "failed" ? core.info : log_1.detail;
+            log(`[${engine}] note: ${result.note}`);
+        }
         return result;
     });
 }
@@ -90666,21 +90743,21 @@ function writeReports(config, findings, engineResults, summary, jsonReport) {
     if (config.wantSarif) {
         sarifPath = path.join(config.outputDir, "polyscan.sarif");
         (0, target_1.writeReportFile)(sarifPath, (0, sarif_1.toSarif)(findings, engineResults));
-        core.info(`Wrote SARIF: ${sarifPath}`);
+        (0, log_1.detail)(`Wrote SARIF: ${sarifPath}`);
         artifactFiles.push(sarifPath);
         core.setOutput("sarif-file", sarifPath);
     }
     if (config.wantSbom) {
         const sbomPath = path.join(config.outputDir, "polyscan.sbom.json");
         (0, target_1.writeReportFile)(sbomPath, (0, sbom_1.toSbom)(config.target));
-        core.info(`Wrote SBOM: ${sbomPath}`);
+        (0, log_1.detail)(`Wrote SBOM: ${sbomPath}`);
         artifactFiles.push(sbomPath);
         core.setOutput("sbom-file", sbomPath);
     }
     if (config.wantJsonReport) {
         const jsonPath = path.join(config.outputDir, "polyscan-report.json");
         (0, target_1.writeReportFile)(jsonPath, jsonReport);
-        core.info(`Wrote JSON report: ${jsonPath}`);
+        (0, log_1.detail)(`Wrote JSON report: ${jsonPath}`);
         artifactFiles.push(jsonPath);
         core.setOutput("json-file", jsonPath);
     }
@@ -90707,7 +90784,7 @@ async function uploadReports(files, outputDir, artifactName) {
             core.info(`Requested artifact name "${artifactName}" was adjusted (invalid characters or name already ` +
                 `used in this workflow run); uploaded as "${name}".`);
         }
-        core.info(`Uploaded ${files.length} report file(s) as artifact "${name}".`);
+        (0, log_1.detail)(`Uploaded ${files.length} report file(s) as artifact "${name}".`);
     }
     catch (err) {
         core.warning(`artifact upload failed: ${String(err).slice(0, 200)}`);
@@ -90769,7 +90846,7 @@ async function main() {
     const findings = sortedFindings(engineResults);
     const counts = (0, schema_1.countBySeverity)(findings);
     const gate = (0, gate_1.evaluateGate)(findings, config.gate);
-    const summary = (0, summary_1.renderSummary)(findings, counts, gate, config.gateEnforced, engineResults, context, (0, links_1.sourceBaseUrl)());
+    const summary = (0, summary_1.renderSummary)(findings, counts, gate, config.gateEnforced, engineResults, context, (0, links_1.sourceBaseUrl)(), { charts: config.charts, verbose: config.verbose });
     const jsonReport = config.wantJsonReport
         ? (0, report_1.toJsonReport)({ findings, counts, gate, gateEnforced: config.gateEnforced, engineResults, context })
         : "";
@@ -90900,6 +90977,7 @@ exports.runReviewdog = runReviewdog;
 // GitHub check with annotations. Downloads a pinned reviewdog binary and feeds it
 // the PolyScan SARIF on stdin. Never fails the action: problems become warnings.
 const core = __importStar(__nccwpck_require__(37484));
+const log_1 = __nccwpck_require__(25625);
 const fs = __importStar(__nccwpck_require__(73024));
 const path = __importStar(__nccwpck_require__(76760));
 const tc = __importStar(__nccwpck_require__(33472));
@@ -90937,7 +91015,7 @@ function reviewdogFindings(findings) {
     return findings.filter((finding) => !finding.source?.startsWith("image:"));
 }
 async function ensureReviewdog() {
-    core.info(`Downloading reviewdog v${REVIEWDOG.version}…`);
+    (0, log_1.detail)(`Downloading reviewdog v${REVIEWDOG.version}…`);
     return (0, tools_1.cachedTool)("reviewdog", REVIEWDOG.version, "reviewdog", async (directory) => {
         const archive = await (0, tools_1.downloadVerified)((0, tool_versions_1.githubReleaseUrl)(REVIEWDOG), REVIEWDOG.sha256);
         await tc.extractTar(archive, directory);
@@ -91567,10 +91645,8 @@ function formatDuration(ms) {
 function countCell(count) {
     return count === 0 ? "·" : String(count);
 }
-function engineSection(results) {
+function engineTable(results) {
     const lines = [
-        "### Engines",
-        "",
         `| Engine | Status | Pinned version | Duration | ${schema_1.SEVERITY_ORDER.map((sev) => SEV_EMOJI[sev]).join(" | ")} | Note |`,
         `|---|---|---|---|${schema_1.SEVERITY_ORDER.map(() => "---:").join("|")}|---|`,
     ];
@@ -91584,6 +91660,25 @@ function engineSection(results) {
             `${result.note ? textCell(result.note) : ""} |`);
     }
     return [...lines, ""];
+}
+function engineSection(results) {
+    return ["### Engines", "", ...engineTable(results)];
+}
+// The engine table, collapsed unless an engine failed.
+function compactEngineSection(results) {
+    const statuses = ["success", "skipped", "failed"]
+        .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
+        .filter(({ count }) => count > 0)
+        .map(({ status, count }) => `${count} ${status}`);
+    const open = results.some((result) => result.status === "failed") ? " open" : "";
+    return [
+        `<details${open}>`,
+        `<summary><b>Engines</b> (${statuses.join(", ") || "none"})</summary>`,
+        "",
+        ...engineTable(results),
+        "</details>",
+        "",
+    ];
 }
 function shortSha(sha) {
     return /^[0-9a-f]{40}$/i.test(sha) ? sha.slice(0, 7) : sha;
@@ -91720,7 +91815,7 @@ function locationCell(finding, sourceBaseUrl) {
 }
 // Keeps the summary well under GitHub's 1 MiB job summary limit on noisy repositories.
 const MAX_ROWS_PER_SEVERITY = 200;
-function findingsSection(findings, sourceBaseUrl) {
+function findingsSection(findings, sourceBaseUrl, expandSevere) {
     if (findings.length === 0)
         return [];
     const lines = ["### Findings", ""];
@@ -91728,7 +91823,7 @@ function findingsSection(findings, sourceBaseUrl) {
         const group = findings.filter((finding) => finding.severity === severity);
         if (group.length === 0)
             continue;
-        const open = severity === "critical" || severity === "high" ? " open" : "";
+        const open = expandSevere && (severity === "critical" || severity === "high") ? " open" : "";
         lines.push(`<details${open}>`, `<summary>${SEV_EMOJI[severity]} <b>${severity}</b> (${group.length})</summary>`, "", "| Rule | Details | Location | Engine |", "|---|---|---|---|");
         for (const finding of group.slice(0, MAX_ROWS_PER_SEVERITY)) {
             const cwe = finding.cwe ? ` (${finding.cwe})` : "";
@@ -91742,7 +91837,7 @@ function findingsSection(findings, sourceBaseUrl) {
     }
     return lines;
 }
-function gateSection(gate, enforced) {
+function gateSection(gate, enforced, withTable) {
     let result;
     if (!enforced) {
         result = gate.passed
@@ -91755,6 +91850,8 @@ function gateSection(gate, enforced) {
     else {
         result = `> ❌ **Failed** — ${gate.reasons.join(", ")}.`;
     }
+    if (!withTable)
+        return ["### Quality Gate", result, ""];
     const rows = [
         ["critical", gate.thresholds.maxCritical],
         ["high", gate.thresholds.maxHigh],
@@ -91767,20 +91864,24 @@ function gateSection(gate, enforced) {
     }
     return [...lines, "", "_Low and info findings are reported but not gated._", ""];
 }
-function renderSummary(findings, counts, gate, gateEnforced, engineResults, context, sourceBaseUrl) {
+function renderSummary(findings, counts, gate, gateEnforced, engineResults, context, sourceBaseUrl, { charts = false, verbose = true } = {}) {
     return [
         "## 🔍 PolyScan Report",
         "",
         ...(context ? contextSection(context) : []),
         ...severitySection(counts),
-        ...chartsSection(findings, counts),
-        ...engineSection(engineResults),
-        ...hotspotsSection(findings),
-        ...topRulesSection(findings),
-        ...secretsSection(findings),
-        ...imageSection(findings),
-        ...findingsSection(findings, sourceBaseUrl),
-        ...gateSection(gate, gateEnforced),
+        ...(charts ? chartsSection(findings, counts) : []),
+        ...(verbose
+            ? [
+                ...engineSection(engineResults),
+                ...hotspotsSection(findings),
+                ...topRulesSection(findings),
+                ...secretsSection(findings),
+                ...imageSection(findings),
+            ]
+            : compactEngineSection(engineResults)),
+        ...findingsSection(findings, sourceBaseUrl, verbose),
+        ...gateSection(gate, gateEnforced, verbose),
     ].join("\n");
 }
 

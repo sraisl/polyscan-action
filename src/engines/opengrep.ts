@@ -1,6 +1,7 @@
 // OpenGrep engine adapter — downloads a pinned standalone binary and parses
 // Semgrep-compatible JSON output.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { EngineResult, Finding } from "../schema";
@@ -30,7 +31,7 @@ async function ensureOpengrep(): Promise<string | null> {
     );
   }
 
-  core.info(`OpenGrep ${OPENGREP.version} not found - downloading verified binary...`);
+  detail(`OpenGrep ${OPENGREP.version} not found - downloading verified binary...`);
   try {
     return await cachedTool("opengrep", OPENGREP.version, "opengrep", async (directory) => {
       const downloaded = await downloadVerified(githubReleaseUrl(OPENGREP), OPENGREP.sha256);

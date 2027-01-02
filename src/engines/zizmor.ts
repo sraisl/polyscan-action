@@ -2,6 +2,7 @@
 // triggers, template-injection, unpinned actions, excessive permissions,
 // credential persistence, ...).
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as tc from "@actions/tool-cache";
@@ -75,7 +76,7 @@ export function parseZizmorSarif(sarif: unknown, abs: string): Finding[] {
 async function ensureZizmor(): Promise<string | null> {
   const pinned = await findPinnedOnPath("zizmor", ZIZMOR.version, ["--version"], core);
   if (pinned) return pinned;
-  core.info(`zizmor v${ZIZMOR.version} not found on PATH - downloading...`);
+  detail(`zizmor v${ZIZMOR.version} not found on PATH - downloading...`);
   try {
     return await cachedTool("zizmor", ZIZMOR.version, "zizmor", async (directory) => {
       const archive = await downloadVerified(githubReleaseUrl(ZIZMOR), ZIZMOR.sha256);
