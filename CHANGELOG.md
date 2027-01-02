@@ -13,6 +13,8 @@ tags and must not be reused or moved.
 
 ## [Unreleased]
 
+## [v17.5.0] - 2027-01-02
+
 ### Added
 
 - `verbose` input (default `true`): set it to `false` for a compact job summary and a shorter log.
@@ -21,6 +23,24 @@ tags and must not be reused or moved.
 ### Changed
 
 - The job summary no longer contains the Mermaid pie charts by default. Set `charts: true` to get them back.
+
+## [v17.4.3] - 2027-01-01
+
+### Changed
+
+- Updated the pinned scan engine versions in `tools.lock.json`: betterleaks 2.0.3, ESLint 10.17.0, gosec 2.31.0,
+  hadolint 2.18.0, Kotlin compiler 2.5.0, oxlint 1.99.0, Semgrep 1.190.0, Trivy 0.77.0 and TruffleHog 3.101.0.
+- betterleaks v2 no longer accepts legacy `.gitleaksignore` entries. Migrate them to `.betterleaksignore` with new
+  fingerprints; see [Betterleaks v2 migration](README.md#betterleaks-v2-migration).
+
+### Fixed
+
+- File and rule names in the reports are sorted in a deterministic order.
+
+### Security
+
+- Raised the `glob` (15.0.14) and `minimatch` (11.0.25) overrides and updated the transitive `semver` dependency
+  (6.3.2) to clear npm audit findings.
 
 ## [v17.4.2] - 2026-12-05
 
