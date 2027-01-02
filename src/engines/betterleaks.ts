@@ -12,6 +12,7 @@
 // trufflehog's live verification), so JSON is used here and severity is
 // derived from that field instead.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -154,7 +155,7 @@ export async function runBetterleaks(target: string): Promise<EngineResult> {
 async function ensureBetterleaks(): Promise<string | null> {
   const pinned = await findPinnedOnPath("betterleaks", BETTERLEAKS.version, ["version"], core);
   if (pinned) return pinned;
-  core.info(`betterleaks v${BETTERLEAKS.version} not found on PATH — downloading…`);
+  detail(`betterleaks v${BETTERLEAKS.version} not found on PATH — downloading…`);
   try {
     return await cachedTool("betterleaks", BETTERLEAKS.version, "betterleaks", async (directory) => {
       const archive = await downloadVerified(githubReleaseUrl(BETTERLEAKS), BETTERLEAKS.sha256);

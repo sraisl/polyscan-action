@@ -5,6 +5,7 @@
 // point of running it but is a materially different, non-deterministic
 // network posture than PolyScan's other (offline/deterministic) engines.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as tc from "@actions/tool-cache";
@@ -63,7 +64,7 @@ export function parseTrufflehogSarif(sarif: unknown, abs: string): Finding[] {
 async function ensureTrufflehog(): Promise<string | null> {
   const pinned = await findPinnedOnPath("trufflehog", TRUFFLEHOG.version, ["--version"], core);
   if (pinned) return pinned;
-  core.info(`trufflehog v${TRUFFLEHOG.version} not found on PATH - downloading...`);
+  detail(`trufflehog v${TRUFFLEHOG.version} not found on PATH - downloading...`);
   try {
     return await cachedTool("trufflehog", TRUFFLEHOG.version, "trufflehog", async (directory) => {
       const archive = await downloadVerified(githubReleaseUrl(TRUFFLEHOG), TRUFFLEHOG.sha256);

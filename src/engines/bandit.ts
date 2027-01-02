@@ -1,5 +1,6 @@
 // Bandit engine adapter (Python security linter).
 import * as core from "@actions/core";
+import { detail } from "../log";
 import { Finding, EngineResult, Severity } from "../schema";
 import { run, ensurePythonTool } from "../exec";
 import { resolveTarget } from "../target";
@@ -21,7 +22,7 @@ function mapSeverity(s: string): Severity {
 }
 
 async function ensureInstalled() {
-  return ensurePythonTool("bandit", BANDIT_VERSION, "bandit", core);
+  return ensurePythonTool("bandit", BANDIT_VERSION, "bandit", { info: detail, warning: core.warning });
 }
 
 export function parseBanditJson(stdout: string): Finding[] {

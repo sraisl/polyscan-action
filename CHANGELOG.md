@@ -13,6 +13,15 @@ tags and must not be reused or moved.
 
 ## [Unreleased]
 
+### Added
+
+- `verbose` input (default `true`): set it to `false` for a compact job summary and a shorter log.
+- `charts` input (default `false`): adds the Mermaid pie charts to the job summary.
+
+### Changed
+
+- The job summary no longer contains the Mermaid pie charts by default. Set `charts: true` to get them back.
+
 ## [v17.4.2] - 2026-12-05
 
 ### Changed

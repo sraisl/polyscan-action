@@ -73,6 +73,8 @@ jobs:
 | `reviewdog` | `false` | Report findings via [reviewdog](#pr-review-comments-reviewdog): inline comments on changed lines of pull requests and a `PolyScan` check with annotations. Needs `checks: write` and `pull-requests: write` |
 | `github-token` | `${{ github.token }}` | Token reviewdog uses to post review comments and checks |
 | `trivy-image` | _(empty)_ | Docker image to scan with `trivy image` (e.g. `myapp:latest`). Image must be available in the local Docker daemon. Runs in addition to the filesystem scan. |
+| `charts` | `false` | Add Mermaid pie charts (findings by severity and by engine) to the job summary |
+| `verbose` | `true` | `false` gives a compact job summary and a shorter log (see [Reports](#reports)) |
 | `output-dir` | `.` | Workspace-contained directory for generated reports |
 
 ## Outputs
@@ -99,12 +101,17 @@ successfully. PolyScan reuses a scanner already on `PATH` only when it reports e
 version is also the one that ran.
 
 - **Job summary** (`polyscan-summary.md`, also shown on the workflow run page): scanned target, commit and ref, total
-  duration and PolyScan version; Mermaid pie charts of the findings by severity and by engine; per engine the status,
+  duration and PolyScan version; with `charts: true`, Mermaid pie charts of the findings by severity and by engine; per engine the status,
   pinned tool version, duration, findings per severity and any note (why it was skipped or failed); the 10 files with
   the most findings (hotspots) and the 10 most frequent rules; secrets and container-image findings in their own
   tables; all findings in collapsible sections per severity (critical and high expanded, up to 200 rows each), each
   location linked to its source line (on pull requests, in the PR head commit); and the Quality Gate as a table of
   found vs. allowed counts per gated severity.
+  With `verbose: false` the summary is compact: severity counts, the engine table (collapsed unless an engine failed or
+  reported a note such as unscanned files), all findings in collapsed sections, and the Quality Gate result. Hotspots, top rules and the separate secrets and
+  image tables are left out; those findings are in the findings sections instead,
+  where secrets come first and are never cut off by the 200-row limit (image findings can be). The log then drops progress messages
+  (they move to the debug log) but keeps results, warnings, failure reasons and notes of completed engines. SARIF and JSON are unaffected.
 - **SARIF** (`polyscan.sarif`): one rule per `engine/ruleId` with `security` and `external/cwe/cwe-N` tags. When all
   findings of a rule share one severity, the rule also carries `security-severity` and a default level, so Code
   Scanning shows critical/high/medium/low; when they share one documentation link, it carries that as `helpUri`.

@@ -1,6 +1,7 @@
 // SpotBugs + FindSecBugs engine adapter for Java/Kotlin.
 // Compiles .java sources, downloads SpotBugs+FindSecBugs on demand, parses XML.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -205,7 +206,7 @@ async function tryMavenBuild(abs: string, noteParts: string[]): Promise<string[]
   if (!fs.existsSync(path.join(abs, "pom.xml"))) return [];
   const command = await mavenCommand(abs);
   if (!command) return [];
-  core.info("Detected pom.xml — running 'mvn compile' for a full classpath…");
+  detail("Detected pom.xml — running 'mvn compile' for a full classpath…");
   const result = await run(command.command, [...command.args, "-q", "-B", "-DskipTests", "compile"], { cwd: abs });
   if (result.exitCode !== 0) noteParts.push(`mvn compile had errors in ${path.relative(workspaceRoot(), abs) || "."}`);
   return findClassDirs(abs);
@@ -228,7 +229,7 @@ async function tryGradleBuild(abs: string, noteParts: string[]): Promise<string[
   const command = await gradleCommand(abs);
   if (!command) return [];
 
-  core.info("Detected Gradle build — running 'classes' task for a full classpath…");
+  detail("Detected Gradle build — running 'classes' task for a full classpath…");
   const result = await run(command.command, [...command.args, "classes", "--console=plain", "-q"], { cwd: abs });
   if (result.exitCode !== 0) noteParts.push(`gradle build had errors in ${path.relative(workspaceRoot(), abs) || "."}`);
   return findClassDirs(abs);
@@ -306,7 +307,7 @@ async function compileWithoutBuild(
     return [];
   }
 
-  core.info("No build output found — falling back to direct javac/kotlinc compilation…");
+  detail("No build output found — falling back to direct javac/kotlinc compilation…");
   const classesDir = path.join(workdir, "classes");
   fs.mkdirSync(classesDir, { recursive: true });
   await compileJava(javaFiles, classesDir, notes);

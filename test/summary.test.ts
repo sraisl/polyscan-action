@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatDuration, renderSummary } from "../src/summary";
+import { formatDuration, renderSummary, SummaryOptions } from "../src/summary";
 import { countBySeverity, EngineResult, Finding } from "../src/schema";
 import { evaluateGate } from "../src/gate";
 import { parseSemgrepJson } from "../src/engines/semgrep";
@@ -336,7 +336,7 @@ test("formatDuration carries rounded seconds into the minutes", () => {
   assert.equal(formatDuration(3_599_700), "60m 0s");
 });
 
-function richSummary(findings: Finding[], sourceBaseUrl?: string): string {
+function richSummary(findings: Finding[], sourceBaseUrl?: string, options?: SummaryOptions): string {
   const engineNames = [...new Set(findings.map((f) => f.engine))];
   const engines: EngineResult[] = engineNames.map((engine) => ({
     engine,
@@ -344,7 +344,7 @@ function richSummary(findings: Finding[], sourceBaseUrl?: string): string {
     status: "success",
   }));
   const gate = evaluateGate(findings, { maxCritical: 0, maxHigh: 0, maxMedium: 50 });
-  return renderSummary(findings, countBySeverity(findings), gate, true, engines, undefined, sourceBaseUrl);
+  return renderSummary(findings, countBySeverity(findings), gate, true, engines, undefined, sourceBaseUrl, options);
 }
 
 const RICH: Finding[] = [
@@ -354,20 +354,80 @@ const RICH: Finding[] = [
   { engine: "hadolint", ruleId: "DL3008", severity: "low", message: "pin", file: "Dockerfile", line: 4 },
 ];
 
-test("renderSummary draws severity and engine pie charts", () => {
-  const summary = richSummary(RICH);
+test("renderSummary draws severity and engine pie charts when enabled", () => {
+  const summary = richSummary(RICH, undefined, { charts: true });
   assert.match(summary, /```mermaid\npie showData title Findings by severity\n {4}"high" : 2\n {4}"medium" : 1\n {4}"low" : 1\n```/);
   assert.match(summary, /pie showData title Findings by engine\n {4}"semgrep" : 2\n {4}"gosec" : 1\n {4}"hadolint" : 1\n/);
   assert.doesNotMatch(summary, /"critical"/);
 });
 
+test("renderSummary leaves charts out by default", () => {
+  assert.doesNotMatch(richSummary(RICH), /mermaid/);
+});
+
+test("renderSummary compact mode keeps every finding but drops the extra sections", () => {
+  const secret: Finding = { engine: "gitleaks", ruleId: "aws-key", severity: "critical", message: "key", file: "c.env", line: 3 };
+  const summary = richSummary([secret, ...RICH], undefined, { verbose: false });
+  assert.doesNotMatch(summary, /Hotspots|Top rules|Secrets Detected|### Engines|<details open>|\| Max \|/);
+  assert.match(summary, /<summary><b>Engines<\/b> \(4 success\)<\/summary>/);
+  for (const location of ["c.env:3", "a.py:1", "a.py:9", "b.go:2", "Dockerfile:4"]) {
+    assert.ok(summary.includes(`\`${location}\``), location);
+  }
+  assert.match(summary, /### Quality Gate\n> ❌ \*\*Failed\*\*/);
+});
+
+test("renderSummary compact mode expands the engine table when a completed engine left a note", () => {
+  const gate = evaluateGate([], { maxCritical: 0, maxHigh: 0, maxMedium: 50 });
+  const compact = (engine: EngineResult): string =>
+    renderSummary([], countBySeverity([]), gate, true, [engine], undefined, undefined, { verbose: false });
+  assert.match(compact({ engine: "oxlint", findings: [], status: "success", note: "1 file not parsed" }), /<details open>/);
+  assert.doesNotMatch(compact({ engine: "gosec", findings: [], status: "skipped", note: "no .go files found" }), /<details open>/);
+});
+
+test("renderSummary compact mode never cuts off secrets and explains live credentials", () => {
+  const others: Finding[] = Array.from({ length: 205 }, (_, i) => ({ ...RICH[0], line: i + 1 }));
+  const secrets: Finding[] = Array.from({ length: 3 }, (_, i) => ({
+    engine: "trufflehog", ruleId: "AWS", severity: "high", message: "key", file: "s.env", line: i + 1,
+  }));
+  const summary = richSummary([...others, ...secrets], undefined, { verbose: false });
+  assert.equal(summary.match(/`s\.env:\d+`/g)?.length, 3);
+  assert.ok(summary.indexOf("`s.env:1`") < summary.indexOf("`a.py:1`"));
+  assert.match(summary, /… and 8 more high findings/);
+  assert.match(summary, /\*\*verified live\*\*/);
+
+  const many: Finding[] = Array.from({ length: 205 }, (_, i) => ({ ...secrets[0], line: i + 1 }));
+  const allSecrets = richSummary(many, undefined, { verbose: false });
+  assert.equal(allSecrets.match(/`s\.env:\d+`/g)?.length, 205);
+  assert.doesNotMatch(allSecrets, /more high findings/);
+  assert.doesNotMatch(richSummary(RICH, undefined, { verbose: false }), /verified live/);
+});
+
+test("renderSummary compact mode names the image of container image findings", () => {
+  const finding: Finding = {
+    engine: "trivy", ruleId: "CVE-1", severity: "high", message: "vuln", file: "usr/lib/x", line: 0, source: "image:myapp:latest",
+  };
+  const summary = richSummary([finding], undefined, { verbose: false });
+  assert.doesNotMatch(summary, /Container Image Scan/);
+  assert.match(summary, /\| 🐳 `myapp:latest` · `usr\/lib\/x` \| trivy \|/);
+});
+
+test("renderSummary compact mode expands the engine table when an engine failed", () => {
+  const engines: EngineResult[] = [
+    { engine: "semgrep", findings: [], status: "success" },
+    { engine: "trivy", findings: [], status: "failed", note: "download failed" },
+  ];
+  const gate = evaluateGate([], { maxCritical: 0, maxHigh: 0, maxMedium: 50 });
+  const summary = renderSummary([], countBySeverity([]), gate, true, engines, undefined, undefined, { verbose: false });
+  assert.match(summary, /<details open>\n<summary><b>Engines<\/b> \(1 success, 1 failed\)<\/summary>[\s\S]*download failed/);
+});
+
 test("renderSummary sanitizes mermaid labels", () => {
-  const summary = richSummary([{ ...RICH[0], engine: 'evil"\n```' }]);
+  const summary = richSummary([{ ...RICH[0], engine: 'evil"\n```' }], undefined, { charts: true });
   assert.match(summary, / {4}"evil_____" : 1/);
 });
 
 test("renderSummary omits charts, hotspots and top rules without findings", () => {
-  const summary = richSummary([]);
+  const summary = richSummary([], undefined, { charts: true });
   assert.doesNotMatch(summary, /mermaid|Hotspots|Top rules|### Findings/);
 });
 

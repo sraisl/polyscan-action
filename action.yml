@@ -94,6 +94,14 @@ inputs:
     description: "Docker image to scan with 'trivy image' (e.g. myapp:latest). Requires the image to be available in the local Docker daemon. Runs in addition to the filesystem scan."
     required: false
     default: ""
+  charts:
+    description: "Add Mermaid pie charts (findings by severity and by engine) to the job summary"
+    required: false
+    default: "false"
+  verbose:
+    description: "Full job summary and progress log. Set to false for a compact summary (collapsed engines and findings, no hotspots, top rules or separate secrets/image tables) and a shorter log"
+    required: false
+    default: "true"
   output-dir:
     description: "Workspace-contained directory for generated reports"
     required: false

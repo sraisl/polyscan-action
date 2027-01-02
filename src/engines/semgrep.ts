@@ -1,5 +1,6 @@
 // Semgrep engine adapter — installs via pip if missing, runs with auto config.
 import * as core from "@actions/core";
+import { detail } from "../log";
 import { Finding, EngineResult } from "../schema";
 import { run, ensurePythonTool } from "../exec";
 import { resolveTarget } from "../target";
@@ -9,7 +10,7 @@ import { parseSemgrepCompatibleJson } from "./semgrep-json";
 const SEMGREP_VERSION = TOOLS.semgrep.version;
 
 async function ensureInstalled() {
-  return ensurePythonTool("semgrep", SEMGREP_VERSION, "semgrep", core);
+  return ensurePythonTool("semgrep", SEMGREP_VERSION, "semgrep", { info: detail, warning: core.warning });
 }
 
 export function parseSemgrepJson(stdout: string): Finding[] {
